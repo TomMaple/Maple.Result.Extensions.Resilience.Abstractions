@@ -24,9 +24,9 @@ public class ResilienceErrorUrisUnitTests
     public static TheoryData<string, ErrorUri, string> TypeUris
         => new()
         {
-            { nameof(ResilienceErrorUris.Timeout), ResilienceErrorUris.Timeout, "tag:mapledev.engineer,2026-03-03:result.resilience.timeout" },
-            { nameof(ResilienceErrorUris.CircuitOpen), ResilienceErrorUris.CircuitOpen, "tag:mapledev.engineer,2026-03-03:result.resilience.circuitOpen" },
-            { nameof(ResilienceErrorUris.RateLimited), ResilienceErrorUris.RateLimited, "tag:mapledev.engineer,2026-03-03:result.resilience.rateLimited" },
+            { nameof(ResilienceErrorUris.Timeout), ResilienceErrorUris.Timeout, "tag:mapledev.engineer,2026-03-03:errors:result/resilience/timeout" },
+            { nameof(ResilienceErrorUris.CircuitOpen), ResilienceErrorUris.CircuitOpen, "tag:mapledev.engineer,2026-03-03:errors:result/resilience/circuit-open" },
+            { nameof(ResilienceErrorUris.RateLimited), ResilienceErrorUris.RateLimited, "tag:mapledev.engineer,2026-03-03:errors:result/resilience/rate-limited" },
         };
 
     [Theory]
