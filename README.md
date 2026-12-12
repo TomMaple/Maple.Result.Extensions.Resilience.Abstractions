@@ -93,6 +93,8 @@ if (result.GetRetryAfter() is { } retryAfter)
 | [Maple.Result.Extensions.AspNetCore](https://github.com/TomMaple/Maple.Result.Extensions.AspNetCore), [MinimalApi](https://github.com/TomMaple/Maple.Result.Extensions.MinimalApi), [Functions.Worker](https://github.com/TomMaple/Maple.Result.Extensions.Functions.Worker) | Map a *Result* to an HTTP response; their versions for 3.0 write the hint as the `Retry-After` header. |
 
 ## FAQ
+The [design decisions](docs/design-decisions.md) list everything that the package leaves out or does differently, why, and what to use instead.
+
 ### Why is this a package of its own?
 The HTTP packages need the hint (the keys, a writer, a reader), and an application wants helpers for its retry pipeline, which need *Polly*. One package would push *Polly* into every HTTP package, so there are two: this one with the contracts and the logic, and [Maple.Result.Extensions.Resilience](https://github.com/TomMaple/Maple.Result.Extensions.Resilience), a thin adapter to *Polly*.
 
@@ -115,6 +117,7 @@ No. It describes the **error**: whether the condition is temporary. Whether the 
 * [Errors of a resilience pipeline](docs/guides/pipeline-errors.md) — the types and titles of a timeout, an open circuit and a rate limiter
 * [Metadata format](docs/metadata-format.md) — the keys, their types and formats, and what the readers accept
 * [Goals](docs/goals.md) — what this package aims for
+* [Design decisions](docs/design-decisions.md) — what the package leaves out on purpose, and why
 
 ### Reference
 * [Maple.Results.Extensions.Resilience.Abstractions](docs/Reference/namespace.md) — `RetryAfter`, the extension methods, the keys and the error types

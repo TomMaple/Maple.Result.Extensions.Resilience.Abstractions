@@ -48,6 +48,7 @@ if (result.GetRetryAfter() is { } retryAfter)
 * [Is the error retryable?](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/guides/retryable.md) — the rules of `IsRetryable`, and the `retryable` flag
 * [Errors of a resilience pipeline](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/guides/pipeline-errors.md) — the types and titles of a timeout, an open circuit and a rate limiter
 * [Metadata format](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/metadata-format.md) — the keys `retryAfterSeconds`, `retryAfterDate` and `retryable`, their types and formats
+* [Design decisions](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/design-decisions.md) — what the package leaves out on purpose, and why
 * [API reference](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/namespace.md)
 * [Release notes](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/releases)
 
