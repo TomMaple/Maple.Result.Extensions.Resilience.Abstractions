@@ -16,7 +16,7 @@ namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit;
 public class RetryAfterUnitTests
 {
     private const string Title = "The service is unavailable.";
-    private static readonly ErrorUri TypeUri = ErrorUri.Tag("tag:test.com,2024:Test");
+    private static readonly ErrorUri TypeUri = ErrorUri.Tag("tag:example.com,2024:Test");
     private static readonly DateTimeOffset Now = new(2026, 10, 21, 7, 0, 0, TimeSpan.Zero);
     private static readonly TimeProvider Clock = new FixedTimeProvider(Now);
 
