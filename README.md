@@ -128,7 +128,7 @@ No. It describes the **error**: whether the condition is temporary. Whether the 
 | [RFC 6585, section 4](https://www.rfc-editor.org/rfc/rfc6585#section-4) | `429 Too Many Requests`, which may carry the header to say how long to wait. |
 | [RFC 3339, section 5.6](https://www.rfc-editor.org/rfc/rfc3339#section-5.6) | The date and time format of `retryAfterDate`. |
 | [RFC 9557, section 2](https://www.rfc-editor.org/rfc/rfc9557#section-2) | Why the offset is `+00:00`: it says that UTC is the reference, while `Z` says that the local offset is unknown. |
-| [RFC 4151](https://www.rfc-editor.org/rfc/rfc4151) | The *tag* URIs of the error types. |
+| [RFC 4151](https://www.rfc-editor.org/rfc/rfc4151) | The *tag* URIs of the error types, in the [scheme of the Maple.Result packages](https://github.com/TomMaple/Maple.Result/blob/main/docs/design-decisions.md#the-error-types-of-the-packages-are-uri-tags-of-one-scheme): `tag:mapledev.engineer,2026-03-03:errors:result/resilience/<error-type>`. |
 | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) | Problem Details for HTTP APIs, which `Error` follows; its metadata, the retry hint included, are the extension members of a problem details object. |
 
 ## Give it a star ⭐

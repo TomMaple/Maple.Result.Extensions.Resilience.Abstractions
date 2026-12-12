@@ -12,11 +12,11 @@ The main package, `Maple.Result.Extensions.Resilience`, creates them from the re
 
 | Member | Type ([ResilienceErrorUris](../Reference/ResilienceErrorUris.md)) | Title ([ResilienceErrorTitles](../Reference/ResilienceErrorTitles.md)) | Category | Created for |
 | --- | --- | --- | --- | --- |
-| `Timeout` | `tag:mapledev.engineer,2026-03-03:result.resilience.timeout` | The operation timed out. | `Timeout` | a timeout strategy that ended the operation |
-| `CircuitOpen` | `tag:mapledev.engineer,2026-03-03:result.resilience.circuitOpen` | The circuit breaker is open. | `Unavailable` | a circuit breaker that is open or isolated |
-| `RateLimited` | `tag:mapledev.engineer,2026-03-03:result.resilience.rateLimited` | The rate limit was exceeded. | `LimitExceeded` | a rate limiter that rejected the operation |
+| `Timeout` | `tag:mapledev.engineer,2026-03-03:errors:result/resilience/timeout` | The operation timed out. | `Timeout` | a timeout strategy that ended the operation |
+| `CircuitOpen` | `tag:mapledev.engineer,2026-03-03:errors:result/resilience/circuit-open` | The circuit breaker is open. | `Unavailable` | a circuit breaker that is open or isolated |
+| `RateLimited` | `tag:mapledev.engineer,2026-03-03:errors:result/resilience/rate-limited` | The rate limit was exceeded. | `LimitExceeded` | a rate limiter that rejected the operation |
 
-The types are *URI Tags* (*RFC 4151*), in the scheme of the Maple.Result packages: `tag:mapledev.engineer,2026-03-03:result.<package>.<name>`. They are a contract with other packages and with non-.NET clients that read a serialized error, so they do not change.
+The types are *URI Tags* (*RFC 4151*), in the [scheme of the Maple.Result packages](https://github.com/TomMaple/Maple.Result/blob/main/docs/design-decisions.md#the-error-types-of-the-packages-are-uri-tags-of-one-scheme): `tag:mapledev.engineer,2026-03-03:errors:result/<aggregate>/<error-type>`, where the aggregate of this package is `resilience`. They are a contract with other packages and with non-.NET clients that read a serialized error, so they do not change.
 
 All three categories are retryable by rule 3 of [IsRetryable](retryable.md#the-rules).
 

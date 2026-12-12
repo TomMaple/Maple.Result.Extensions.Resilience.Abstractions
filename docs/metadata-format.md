@@ -26,7 +26,7 @@ var error = ErrorBuilder.LimitExceeded(ResilienceErrorUris.RateLimited, Resilien
 The metadata are written as the extension members of a problem details object (*RFC 9457*; see [Problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#metadata-extension-members) of the core):
 ```json
 {
-  "type": "tag:mapledev.engineer,2026-03-03:result.resilience.rateLimited",
+  "type": "tag:mapledev.engineer,2026-03-03:errors:result/resilience/rate-limited",
   "title": "The rate limit was exceeded.",
   "status": 429,
   "retryAfterSeconds": 120,

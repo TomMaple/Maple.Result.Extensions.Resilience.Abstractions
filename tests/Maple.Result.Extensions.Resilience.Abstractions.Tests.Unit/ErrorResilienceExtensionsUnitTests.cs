@@ -16,7 +16,7 @@ namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit;
 public class ErrorResilienceExtensionsUnitTests
 {
     private const string Title = "The service is unavailable.";
-    private static readonly ErrorUri TypeUri = ErrorUri.Tag("tag:test.com,2024:Test");
+    private static readonly ErrorUri TypeUri = ErrorUri.Tag("tag:example.com,2024:Test");
 
     // "Now" of every test that reads a date: the stored dates are 28 minutes later (07:28:00 UTC), unless a test says otherwise.
     private static readonly DateTimeOffset Now = new(2026, 10, 21, 7, 0, 0, TimeSpan.Zero);

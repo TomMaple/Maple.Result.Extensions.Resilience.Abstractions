@@ -31,21 +31,21 @@ public static class ResilienceErrorUris
 {
     /// <summary>
     ///     The type of an error of a circuit breaker that is open or isolated, so the operation was not attempted:
-    ///     <c>tag:mapledev.engineer,2026-03-03:result.resilience.circuitOpen</c>. Its category is <see cref="ErrorCategory.Unavailable" />, and
+    ///     <c>tag:mapledev.engineer,2026-03-03:errors:result/resilience/circuit-open</c>. Its category is <see cref="ErrorCategory.Unavailable" />, and
     ///     its title <see cref="ResilienceErrorTitles.CircuitOpen" />.
     /// </summary>
-    public static ErrorUri CircuitOpen { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:result.resilience.circuitOpen");
+    public static ErrorUri CircuitOpen { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:errors:result/resilience/circuit-open");
 
     /// <summary>
     ///     The type of an error of a rate limiter that rejected the operation:
-    ///     <c>tag:mapledev.engineer,2026-03-03:result.resilience.rateLimited</c>. Its category is <see cref="ErrorCategory.LimitExceeded" />, and
+    ///     <c>tag:mapledev.engineer,2026-03-03:errors:result/resilience/rate-limited</c>. Its category is <see cref="ErrorCategory.LimitExceeded" />, and
     ///     its title <see cref="ResilienceErrorTitles.RateLimited" />.
     /// </summary>
-    public static ErrorUri RateLimited { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:result.resilience.rateLimited");
+    public static ErrorUri RateLimited { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:errors:result/resilience/rate-limited");
 
     /// <summary>
-    ///     The type of an error of a timeout strategy that ended the operation: <c>tag:mapledev.engineer,2026-03-03:result.resilience.timeout</c>.
+    ///     The type of an error of a timeout strategy that ended the operation: <c>tag:mapledev.engineer,2026-03-03:errors:result/resilience/timeout</c>.
     ///     Its category is <see cref="ErrorCategory.Timeout" />, and its title <see cref="ResilienceErrorTitles.Timeout" />.
     /// </summary>
-    public static ErrorUri Timeout { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:result.resilience.timeout");
+    public static ErrorUri Timeout { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:errors:result/resilience/timeout");
 }
