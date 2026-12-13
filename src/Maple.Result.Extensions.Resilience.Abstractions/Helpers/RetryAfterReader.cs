@@ -27,6 +27,12 @@ internal static class RetryAfterReader
     /// <summary>The preferred format of an HTTP-date (RFC 9110, section 5.6.7), e.g., <c>Wed, 21 Oct 2026 07:28:00 GMT</c>.</summary>
     private const string HttpDateFormat = "r";
 
+    /// <summary>The largest number of seconds that a <see cref="TimeSpan" /> holds: <see cref="TimeSpan.MaxValue" /> in seconds.</summary>
+    private const decimal MaxSeconds = 922_337_203_685.4775807m;
+
+    /// <summary><see cref="MaxSeconds" /> as a <see cref="double" />: <see cref="TimeSpan.TotalSeconds" /> of <see cref="TimeSpan.MaxValue" />.</summary>
+    private const double MaxSecondsAsDouble = 922_337_203_685.4775807;
+
     /// <summary>The format of a normalized RFC 3339 text without an offset.</summary>
     private const string Rfc3339Format = "yyyy-MM-dd'T'HH:mm:ss.fffffff";
 
@@ -100,60 +106,55 @@ internal static class RetryAfterReader
     }
 
     /// <summary>
-    ///     Reads a stored <see cref="ResilienceMetadataKeys.RetryAfterSeconds" /> value: a whole number of seconds that is not negative and
-    ///     fits a <see cref="TimeSpan" />, of any integral type, or a <see cref="decimal" />, <see cref="double" /> or <see cref="float" /> without a fraction.
+    ///     Reads a stored <see cref="ResilienceMetadataKeys.RetryAfterSeconds" /> value: a number of seconds, with or without a fraction, that is not
+    ///     negative and fits a <see cref="TimeSpan" />, of any integral type or a <see cref="decimal" />, <see cref="double" /> or <see cref="float" />.
     /// </summary>
     /// <param name="value">The stored value.</param>
-    /// <param name="delay">The delay, or <see cref="TimeSpan.Zero" /> if the value is not readable.</param>
+    /// <param name="delay">The delay; <see cref="TimeSpan.Zero" /> if the value is not readable.</param>
     /// <returns><see langword="true" /> if the value is readable.</returns>
+    /// <remarks>
+    ///     An integral number or a <see cref="decimal" /> is read exactly, to the tick. A <see cref="double" /> or a <see cref="float" /> is read with
+    ///     <see cref="TimeSpan.FromSeconds(double)" />, so the delay may differ from it by a part of a millisecond, which does not matter for a delay.
+    /// </remarks>
     public static bool TryReadSeconds(object? value, out TimeSpan delay)
     {
-        // -1 for a value that is not readable: TryFromSeconds rejects every negative number. Every type of the list widens to long.
-        long seconds = value switch
+        TimeSpan? seconds = value switch
         {
-            sbyte number => number,
-            byte number => number,
-            short number => number,
-            ushort number => number,
-            int number => number,
-            uint number => number,
-            long number => number,
-            ulong number and <= WholeSeconds.MaxSeconds => (long)number,
-            decimal number when IsWholeSeconds(number) => (long)number,
-            double number when IsWholeSeconds(number) => (long)number,
-            float number when IsWholeSeconds(number) => (long)number,
-            _ => -1
+            sbyte number => FromDecimal(number),
+            byte number => FromDecimal(number),
+            short number => FromDecimal(number),
+            ushort number => FromDecimal(number),
+            int number => FromDecimal(number),
+            uint number => FromDecimal(number),
+            long number => FromDecimal(number),
+            ulong number => FromDecimal(number),
+            decimal number => FromDecimal(number),
+            double number => FromDouble(number),
+            float number => FromDouble(number),
+            _ => null
         };
 
-        return TryFromSeconds(seconds, out delay);
+        delay = seconds ?? TimeSpan.Zero;
+        return seconds.HasValue;
     }
 
     #region helper methods
 
-    private static bool IsWholeSeconds(decimal number)
-        => decimal.IsInteger(number) && number is >= 0 and <= WholeSeconds.MaxSeconds;
+    /// <summary>
+    ///     Converts seconds to a delay exactly; a part of a tick is dropped. <see langword="null" /> for seconds that are negative or too large.
+    /// </summary>
+    private static TimeSpan? FromDecimal(decimal seconds)
+        => seconds is >= 0 and <= MaxSeconds
+            ? TimeSpan.FromTicks((long)(seconds * TimeSpan.TicksPerSecond))
+            : null;
 
     /// <summary>
-    ///     Whether the number is a whole number of seconds that a <see cref="TimeSpan" /> holds;
-    ///     a <see cref="float" /> widens to a <see cref="double" /> exactly.
+    ///     Converts seconds to a delay, to a part of a millisecond. <see langword="null" /> for seconds that are negative, too large or NaN.
     /// </summary>
-    /// <remarks>
-    ///     <see cref="double.IsInteger" /> is <see langword="false" /> for NaN and the infinities; <c>-0.0</c> is a whole number that is not negative.
-    /// </remarks>
-    private static bool IsWholeSeconds(double number)
-        => double.IsInteger(number) && number is >= 0 and <= WholeSeconds.MaxSeconds;
-
-    private static bool TryFromSeconds(long seconds, out TimeSpan delay)
-    {
-        if (seconds is < 0 or > WholeSeconds.MaxSeconds)
-        {
-            delay = TimeSpan.Zero;
-            return false;
-        }
-
-        delay = TimeSpan.FromTicks(seconds * TimeSpan.TicksPerSecond);
-        return true;
-    }
+    private static TimeSpan? FromDouble(double seconds)
+        => seconds is >= 0 and <= MaxSecondsAsDouble
+            ? TimeSpan.FromSeconds(seconds)
+            : null;
 
     /// <summary>
     ///     Parses an HTTP-date in the preferred format of RFC 9110; the obsolete formats are not accepted.

@@ -9,6 +9,7 @@
  */
 
 using System;
+using System.Globalization;
 using System.Linq;
 
 namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit;
@@ -21,7 +22,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
     #region WithRetryAfter(TimeSpan)
 
     [Fact]
-    public void WithRetryAfterDelay_WholeSeconds_StoresSecondsAsLong()
+    public void WithRetryAfterDelay_WholeSeconds_StoresSecondsAsDecimal()
     {
         // Arrange
         var builder = CreateBuilder();
@@ -31,60 +32,45 @@ public class ErrorBuilderResilienceExtensionsUnitTests
 
         // Assert
         var error = builder.Build();
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
+    }
+
+    // The text of the decimal is what a serializer writes (e.g., System.Text.Json): the digits as stored, no trailing zeros.
+    [Theory]
+    [InlineData(1_200_000_000L, "120")]
+    [InlineData(12_000_000L, "1.2")]
+    [InlineData(2_000_000L, "0.2")]
+    [InlineData(30_000_001L, "3.0000001")]
+    [InlineData(1L, "0.0000001")]
+    [InlineData(0L, "0")]
+    [InlineData(long.MaxValue, "922337203685.4775807")]
+    public void WithRetryAfterDelay_AnyDelay_StoresSecondsAsGiven(long ticks, string expectedSeconds)
+    {
+        // Arrange
+        var builder = CreateBuilder();
+
+        // Act
+        builder.WithRetryAfter(TimeSpan.FromTicks(ticks));
+
+        // Assert
+        var seconds = builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBeOfType<decimal>();
+        seconds.ToString(CultureInfo.InvariantCulture).ShouldBe(expectedSeconds);
     }
 
     [Theory]
-    [InlineData(1_200, 2L)]
-    [InlineData(1, 1L)]
-    [InlineData(1_000, 1L)]
-    [InlineData(1_001, 2L)]
-    [InlineData(0, 0L)]
-    public void WithRetryAfterDelay_Fraction_RoundsUpToWholeSeconds(int milliseconds, long expectedSeconds)
+    [InlineData(1_200_000_000L)]
+    [InlineData(12_000_000L)]
+    [InlineData(30_000_001L)]
+    [InlineData(1L)]
+    [InlineData(0L)]
+    [InlineData(long.MaxValue)]
+    public void WithRetryAfterDelay_AnyDelay_IsReadBackExactly(long ticks)
     {
         // Arrange
-        var builder = CreateBuilder();
-
-        // Act
-        builder.WithRetryAfter(TimeSpan.FromMilliseconds(milliseconds));
-
-        // Assert
-        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(expectedSeconds);
-    }
-
-    [Fact]
-    public void WithRetryAfterDelay_OneTickOverWholeSecond_RoundsUp()
-    {
-        // Arrange
-        var builder = CreateBuilder();
-
-        // Act
-        builder.WithRetryAfter(TimeSpan.FromSeconds(3) + TimeSpan.FromTicks(1));
-
-        // Assert
-        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(4L);
-    }
-
-    [Fact]
-    public void WithRetryAfterDelay_MaxValue_StoresLargestWholeSecondsOfTimeSpan()
-    {
-        // Arrange (rounded up, TimeSpan.MaxValue would be one second more than a TimeSpan holds)
-        var builder = CreateBuilder();
-
-        // Act
-        builder.WithRetryAfter(TimeSpan.MaxValue);
-
-        // Assert
-        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(922_337_203_685L);
-    }
-
-    [Fact]
-    public void WithRetryAfterDelay_MaxValue_IsReadBack()
-    {
-        // Arrange
+        var delay = TimeSpan.FromTicks(ticks);
         var error = CreateBuilder()
-            .WithRetryAfter(TimeSpan.MaxValue)
+            .WithRetryAfter(delay)
             .Build();
 
         // Act
@@ -93,7 +79,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         // Assert
         found.ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
-        retryAfter.Delay.ShouldBe(TimeSpan.FromSeconds(922_337_203_685));
+        retryAfter.Delay.ShouldBe(delay);
     }
 
     [Fact]
@@ -140,7 +126,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         // Assert
         var metadata = builder.Build().Metadata;
         metadata.ContainsKey(ResilienceMetadataKeys.RetryAfterDate).ShouldBeFalse();
-        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(120L);
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(120m);
     }
 
     [Fact]
@@ -156,7 +142,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         // Assert
         var metadata = builder.Build().Metadata;
         metadata.Count.ShouldBe(1);
-        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(120L);
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(120m);
     }
 
     [Theory]
@@ -177,7 +163,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         exception.ShouldBeNull();
         var metadata = builder.Build().Metadata;
         metadata.Count.ShouldBe(1);
-        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(120L);
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(120m);
     }
 
     [Theory]
@@ -256,32 +242,40 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:28:00+00:00");
     }
 
-    [Fact]
-    public void WithRetryAfterDate_FractionOfSecond_RoundsUpToNextSecond()
+    [Theory]
+    [InlineData(4_000_000L, "2026-10-21T07:28:00.4+00:00")]
+    [InlineData(1_200_000L, "2026-10-21T07:28:00.12+00:00")]
+    [InlineData(1L, "2026-10-21T07:28:00.0000001+00:00")]
+    [InlineData(9_999_999L, "2026-10-21T07:28:00.9999999+00:00")]
+    public void WithRetryAfterDate_FractionOfSecond_StoresFractionWithoutTrailingZeros(long fractionTicks, string expectedText)
     {
         // Arrange
         var builder = CreateBuilder();
-        var retryAt = new DateTimeOffset(2026, 10, 21, 7, 28, 0, 400, TimeSpan.Zero);
+        var retryAt = new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Zero).AddTicks(fractionTicks);
 
         // Act
         builder.WithRetryAfter(retryAt);
 
         // Assert
-        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:28:01+00:00");
+        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe(expectedText);
     }
 
     [Fact]
-    public void WithRetryAfterDate_OneTickOverWholeSecond_RoundsUpToNextSecond()
+    public void WithRetryAfterDate_FractionOfSecond_IsReadBackExactly()
     {
         // Arrange
-        var builder = CreateBuilder();
-        var retryAt = new DateTimeOffset(2026, 12, 31, 23, 59, 59, TimeSpan.Zero).AddTicks(1);
+        var retryAt = new DateTimeOffset(2026, 10, 21, 9, 28, 0, TimeSpan.FromHours(2)).AddTicks(1_234_567);
+        var error = CreateBuilder()
+            .WithRetryAfter(retryAt)
+            .Build();
 
         // Act
-        builder.WithRetryAfter(retryAt);
+        var found = error.TryGetRetryAfter(out var retryAfter);
 
         // Assert
-        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2027-01-01T00:00:00+00:00");
+        found.ShouldBeTrue();
+        retryAfter.ShouldNotBeNull();
+        retryAfter.RetryAt.ShouldBe(retryAt);
     }
 
     [Fact]
@@ -298,7 +292,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
     }
 
     [Fact]
-    public void WithRetryAfterDate_MaxValue_DropsFractionWithoutThrowing()
+    public void WithRetryAfterDate_MaxValue_StoresItsLastTick()
     {
         // Arrange
         var builder = CreateBuilder();
@@ -308,7 +302,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
 
         // Assert
         exception.ShouldBeNull();
-        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("9999-12-31T23:59:59+00:00");
+        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("9999-12-31T23:59:59.9999999+00:00");
     }
 
     [Fact]
@@ -421,12 +415,12 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         // Assert
         var metadata = builder.Build().Metadata;
         metadata.Count.ShouldBe(2);
-        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(120L);
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(120m);
         metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:30:00+00:00");
     }
 
     [Fact]
-    public void WithRetryAfterReceived_FractionOfDelay_AddsRoundedUpSeconds()
+    public void WithRetryAfterReceived_FractionOfDelay_StoresDelayAndExactEndOfWait()
     {
         // Arrange
         var builder = CreateBuilder();
@@ -436,12 +430,12 @@ public class ErrorBuilderResilienceExtensionsUnitTests
 
         // Assert
         var metadata = builder.Build().Metadata;
-        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(2L);
-        metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:28:02+00:00");
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(1.2m);
+        metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:28:01.2+00:00");
     }
 
     [Fact]
-    public void WithRetryAfterReceived_FractionOfReceivedAt_RoundsDateUp()
+    public void WithRetryAfterReceived_FractionOfReceivedAt_KeepsFraction()
     {
         // Arrange
         var builder = CreateBuilder();
@@ -450,7 +444,22 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         builder.WithRetryAfter(TimeSpan.FromSeconds(120), new DateTimeOffset(2026, 10, 21, 7, 28, 0, 400, TimeSpan.Zero));
 
         // Assert
-        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:30:01+00:00");
+        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:30:00.4+00:00");
+    }
+
+    [Fact]
+    public void WithRetryAfterReceived_DelayInMilliseconds_EndsWaitAfterThatDelay()
+    {
+        // Arrange (retry-after-ms: 200, received at 07:26:00.700)
+        var builder = CreateBuilder();
+
+        // Act
+        builder.WithRetryAfter(TimeSpan.FromMilliseconds(200), new DateTimeOffset(2026, 10, 21, 7, 26, 0, 700, TimeSpan.Zero));
+
+        // Assert
+        var metadata = builder.Build().Metadata;
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(0.2m);
+        metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:26:00.9+00:00");
     }
 
     [Fact]
@@ -477,7 +486,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
 
         // Assert
         var metadata = builder.Build().Metadata;
-        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(0L);
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(0m);
         metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:28:00+00:00");
     }
 
@@ -508,7 +517,23 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         exception.ShouldBeNull();
         var metadata = builder.Build().Metadata;
         metadata.Count.ShouldBe(1);
-        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(60L);
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(60m);
+    }
+
+    [Fact]
+    public void WithRetryAfterReceived_SumOneTickBeyondMaxValue_StoresSecondsOnly()
+    {
+        // Arrange
+        var builder = CreateBuilder();
+
+        // Act
+        var exception = Record.Exception(() => builder.WithRetryAfter(TimeSpan.FromTicks(1), DateTimeOffset.MaxValue));
+
+        // Assert
+        exception.ShouldBeNull();
+        var metadata = builder.Build().Metadata;
+        metadata.Count.ShouldBe(1);
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(0.0000001m);
     }
 
     [Fact]
@@ -524,7 +549,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         exception.ShouldBeNull();
         var metadata = builder.Build().Metadata;
         metadata.Count.ShouldBe(1);
-        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(922_337_203_685L);
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(922_337_203_685.4775807m);
     }
 
     [Fact]
@@ -543,17 +568,17 @@ public class ErrorBuilderResilienceExtensionsUnitTests
     }
 
     [Fact]
-    public void WithRetryAfterReceived_SumEqualToLastWholeSecond_StoresDate()
+    public void WithRetryAfterReceived_SumEqualToMaxValue_StoresDate()
     {
         // Arrange
         var builder = CreateBuilder();
         var receivedAt = new DateTimeOffset(9999, 12, 31, 23, 59, 0, TimeSpan.Zero);
 
         // Act
-        builder.WithRetryAfter(TimeSpan.FromSeconds(59), receivedAt);
+        builder.WithRetryAfter(DateTimeOffset.MaxValue - receivedAt, receivedAt);
 
         // Assert
-        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("9999-12-31T23:59:59+00:00");
+        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("9999-12-31T23:59:59.9999999+00:00");
     }
 
     [Fact]
@@ -594,7 +619,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         exception.ShouldBeNull();
         var metadata = builder.Build().Metadata;
         metadata.Count.ShouldBe(3);
-        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(120L);
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(120m);
         metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:30:00+00:00");
         metadata["traceId"].ShouldBe("abc");
     }
@@ -635,7 +660,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
 
         // Assert
         GetStoredKeys(builder).ShouldBe(new[] { ResilienceMetadataKeys.RetryAfterSeconds, "traceId" });
-        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(60L);
+        builder.Build().Metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(60m);
     }
 
     [Fact]
@@ -677,7 +702,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         // Assert
         var metadata = builder.Build().Metadata;
         metadata.Count.ShouldBe(1);
-        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(30L);
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(30m);
     }
 
     [Fact]
@@ -834,7 +859,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         // Assert
         var metadata = builder.Build().Metadata;
         metadata.Count.ShouldBe(3);
-        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(120L);
+        metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(120m);
         metadata["traceId"].ShouldBe("abc");
         metadata[ResilienceMetadataKeys.Retryable].ShouldBe(false);
     }

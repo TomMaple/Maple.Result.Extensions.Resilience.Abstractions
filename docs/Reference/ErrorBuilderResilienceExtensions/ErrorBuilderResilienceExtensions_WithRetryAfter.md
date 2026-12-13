@@ -10,7 +10,7 @@ Stores the retry hint of the error: how long to wait before the operation is ret
 | ---- | ----------- |
 | [WithRetryAfter(ErrorBuilder, DateTimeOffset)](#withretryaftererrorbuilder-datetimeoffset) | Stores the earliest time to retry the operation, and removes the delay. |
 | [WithRetryAfter(ErrorBuilder, TimeSpan, DateTimeOffset)](#withretryaftererrorbuilder-timespan-datetimeoffset) | Stores a delay that was received, with the time it was received: the delay, and when the wait ends. |
-| [WithRetryAfter(ErrorBuilder, TimeSpan)](#withretryaftererrorbuilder-timespan) | Stores the delay before the operation is retried, in whole seconds, and removes the date. |
+| [WithRetryAfter(ErrorBuilder, TimeSpan)](#withretryaftererrorbuilder-timespan) | Stores the delay before the operation is retried, in seconds, and removes the date. |
 
 ## Remarks
 Every overload replaces the hint: it stores its key or keys, and removes the other one. A stored key replaces an entry whatever the case of its key (e.g., `RetryAfterSeconds` taken from a response body), and the keys are stored in the spelling of [ResilienceMetadataKeys](../ResilienceMetadataKeys.md). The other metadata, and the [Retryable](../ResilienceMetadataKeys.md) flag, are not changed.
@@ -19,7 +19,7 @@ The arguments are checked before the builder is changed: a call that throws leav
 
 
 ## WithRetryAfter(ErrorBuilder, DateTimeOffset)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.2/src/Maple.Result.Extensions.Resilience.Abstractions/ErrorBuilderResilienceExtensions.cs#L116" target="_blank">ErrorBuilderResilienceExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/src/Maple.Result.Extensions.Resilience.Abstractions/ErrorBuilderResilienceExtensions.cs#L119" target="_blank">ErrorBuilderResilienceExtensions.cs</a>
 
 Stores the earliest time to retry the operation under [RetryAfterDate](../ResilienceMetadataKeys.md), and removes the delay of [RetryAfterSeconds](../ResilienceMetadataKeys.md).
 
@@ -32,7 +32,7 @@ public static ErrorBuilder WithRetryAfter(this ErrorBuilder builder, DateTimeOff
 The builder of the error.
 
 #### `retryAt` [DateTimeOffset](https://learn.microsoft.com/dotnet/api/system.datetimeoffset)
-The time; it may be in the past and have any offset. It is converted to UTC, and a fraction of a second is rounded up to the next whole second, so the hint is never earlier than asked; only a time in the last second before [DateTimeOffset.MaxValue](https://learn.microsoft.com/dotnet/api/system.datetimeoffset.maxvalue) loses its fraction instead.
+The time; it may be in the past and have any offset. It is converted to UTC and stored as given, to the tick, with its fraction of a second.
 
 ### Returns
 #### [ErrorBuilder](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorBuilder/ErrorBuilder.md)
@@ -43,7 +43,7 @@ The same `builder` instance.
 The `builder` is `null`.
 
 ### Remarks
-The value is a `String` in the format `yyyy-MM-dd'T'HH:mm:sszzz` (invariant culture) with the offset `+00:00`, e.g., `2026-10-21T07:28:00+00:00`. See [Metadata format](../../metadata-format.md#retryafterdate).
+The value is a `String` in the format `yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz` (invariant culture) with the offset `+00:00`: the fraction of a second without its trailing zeros, and none for a whole second, e.g., `2026-10-21T07:28:00+00:00` or `2026-10-21T07:28:01.5+00:00`. See [Metadata format](../../metadata-format.md#retryafterdate).
 
 ### Examples
 ```csharp
@@ -55,7 +55,7 @@ var error = ErrorBuilder.Unavailable(typeUri, "The service is unavailable.")
 
 
 ## WithRetryAfter(ErrorBuilder, TimeSpan, DateTimeOffset)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.2/src/Maple.Result.Extensions.Resilience.Abstractions/ErrorBuilderResilienceExtensions.cs#L162" target="_blank">ErrorBuilderResilienceExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/src/Maple.Result.Extensions.Resilience.Abstractions/ErrorBuilderResilienceExtensions.cs#L165" target="_blank">ErrorBuilderResilienceExtensions.cs</a>
 
 Stores a delay that was received, with the time it was received: the delay under [RetryAfterSeconds](../ResilienceMetadataKeys.md), and when the wait ends under [RetryAfterDate](../ResilienceMetadataKeys.md).
 
@@ -68,7 +68,7 @@ public static ErrorBuilder WithRetryAfter(this ErrorBuilder builder, TimeSpan de
 The builder of the error.
 
 #### `delay` [TimeSpan](https://learn.microsoft.com/dotnet/api/system.timespan)
-The delay as it was received (e.g., `Retry-After: 120`); zero or more. A fraction of a second is rounded up to the next whole second, and at most `922337203685` is stored, as by [WithRetryAfter(ErrorBuilder, TimeSpan)](#withretryaftererrorbuilder-timespan).
+The delay as it was received (e.g., `Retry-After: 120` or `retry-after-ms: 200`); zero or more. It is stored as given, with its fraction of a second, as by [WithRetryAfter(ErrorBuilder, TimeSpan)](#withretryaftererrorbuilder-timespan).
 
 #### `receivedAt` [DateTimeOffset](https://learn.microsoft.com/dotnet/api/system.datetimeoffset)
 When the delay was received (e.g., the time of the response); it may be in the past and have any offset. A delay counts from this moment (*RFC 9110*, section 10.2.3).
@@ -85,7 +85,7 @@ The `builder` is `null`.
 The `delay` is negative; the builder is unchanged.
 
 ### Remarks
-The seconds are stored as [WithRetryAfter(ErrorBuilder, TimeSpan)](#withretryaftererrorbuilder-timespan) stores them, and the date as [WithRetryAfter(ErrorBuilder, DateTimeOffset)](#withretryaftererrorbuilder-datetimeoffset) stores it: `receivedAt` plus those whole seconds. A reader that comes later (e.g., a second retry pipeline, an orchestrator, or a service that passes the hint on) gets the time that is really left, not the full delay again; the delay as it was received stays.
+The seconds are stored as [WithRetryAfter(ErrorBuilder, TimeSpan)](#withretryaftererrorbuilder-timespan) stores them, and the date as [WithRetryAfter(ErrorBuilder, DateTimeOffset)](#withretryaftererrorbuilder-datetimeoffset) stores it: `receivedAt` plus the delay, to the tick. A reader that comes later (e.g., a second retry pipeline, an orchestrator, or a service that passes the hint on) gets the time that is really left, not the full delay again; the delay as it was received stays.
 
 Where a delay is received (a response, a rejection), this is the right overload. It is wrong for an error that is reused (e.g., a static field): its instant passes; use [WithRetryAfter(ErrorBuilder, TimeSpan)](#withretryaftererrorbuilder-timespan) there.
 
@@ -101,9 +101,9 @@ var error = ErrorBuilder.LimitExceeded(typeUri, "The rate limit was exceeded.")
 
 
 ## WithRetryAfter(ErrorBuilder, TimeSpan)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.2/src/Maple.Result.Extensions.Resilience.Abstractions/ErrorBuilderResilienceExtensions.cs#L87" target="_blank">ErrorBuilderResilienceExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/src/Maple.Result.Extensions.Resilience.Abstractions/ErrorBuilderResilienceExtensions.cs#L91" target="_blank">ErrorBuilderResilienceExtensions.cs</a>
 
-Stores the delay before the operation is retried, in whole seconds, under [RetryAfterSeconds](../ResilienceMetadataKeys.md), and removes the date of [RetryAfterDate](../ResilienceMetadataKeys.md).
+Stores the delay before the operation is retried, in seconds, under [RetryAfterSeconds](../ResilienceMetadataKeys.md), and removes the date of [RetryAfterDate](../ResilienceMetadataKeys.md).
 
 ```csharp
 public static ErrorBuilder WithRetryAfter(this ErrorBuilder builder, TimeSpan delay);
@@ -114,7 +114,7 @@ public static ErrorBuilder WithRetryAfter(this ErrorBuilder builder, TimeSpan de
 The builder of the error.
 
 #### `delay` [TimeSpan](https://learn.microsoft.com/dotnet/api/system.timespan)
-The delay; zero or more. A fraction of a second is rounded up to the next whole second, so the hint is never earlier than asked (e.g., 1.2 seconds are stored as `2L`); at most `922337203685L` is stored, the largest number of whole seconds of a `TimeSpan`.
+The delay; zero or more. It is stored as given, to the tick, with its fraction of a second (e.g., 1.2 seconds are stored as `1.2m`, and 120 seconds as `120m`).
 
 ### Returns
 #### [ErrorBuilder](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorBuilder/ErrorBuilder.md)
@@ -130,7 +130,7 @@ The `delay` is negative; the builder is unchanged.
 ### Remarks
 This stores a delay whose start is not known, so a reader counts it from the moment it reads: it is the right overload for an error that is created once and used many times (e.g., a static field). Where a delay is received (e.g., in a response), use [WithRetryAfter(ErrorBuilder, TimeSpan, DateTimeOffset)](#withretryaftererrorbuilder-timespan-datetimeoffset), which also stores when the wait ends.
 
-The value is an `Int64`. See [Metadata format](../../metadata-format.md#retryafterseconds).
+The value is a `Decimal`, which holds every `TimeSpan` exactly, up to [TimeSpan.MaxValue](https://learn.microsoft.com/dotnet/api/system.timespan.maxvalue) (`922337203685.4775807m`); whole seconds have no fraction digits, so a serializer writes them as a whole number (e.g., `120`). See [Metadata format](../../metadata-format.md#retryafterseconds).
 
 ### Examples
 ```csharp

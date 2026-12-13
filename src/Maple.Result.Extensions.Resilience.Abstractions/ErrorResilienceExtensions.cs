@@ -102,10 +102,12 @@ public static class ErrorResilienceExtensions
         ///     <list type="bullet">
         ///         <item>
         ///             <description>
-        ///                 <see cref="ResilienceMetadataKeys.RetryAfterSeconds" />: a whole number of seconds that is not negative and fits
-        ///                 a <see cref="TimeSpan" />, of any integral type (e.g., <see cref="int" /> or <see cref="long" />), or a <see cref="decimal" />,
-        ///                 <see cref="double" /> or <see cref="float" /> without a fraction (a deserializer may return any of them for a JSON <c>120</c>).
-        ///                 Not readable: a fraction, a negative value, NaN, an infinity, a value too large, a string, <see langword="null" />.
+        ///                 <see cref="ResilienceMetadataKeys.RetryAfterSeconds" />: a number of seconds, with or without a fraction, that is not negative
+        ///                 and fits a <see cref="TimeSpan" />, of any integral type (e.g., <see cref="int" /> or <see cref="long" />), or
+        ///                 a <see cref="decimal" />, <see cref="double" /> or <see cref="float" /> (a deserializer may return any of them for a JSON
+        ///                 <c>120</c> or <c>1.5</c>). An integral number or a <see cref="decimal" /> is read exactly, to the tick; from a <see cref="double" />
+        ///                 or a <see cref="float" />, the delay may differ by a part of a millisecond. Not readable: a negative value, NaN, an infinity,
+        ///                 a value too large, a string, <see langword="null" />.
         ///             </description>
         ///         </item>
         ///         <item>
@@ -154,7 +156,7 @@ public static class ErrorResilienceExtensions
         ///     Returns a copy of the error that stores the delay before the operation is retried;
         ///     the rules are those of <see cref="ErrorBuilderResilienceExtensions.WithRetryAfter(ErrorBuilder, TimeSpan)" />.
         /// </summary>
-        /// <param name="delay">The delay; zero or more. A fraction of a second is rounded up to the next whole second.</param>
+        /// <param name="delay">The delay; zero or more. It is stored as given, with its fraction of a second.</param>
         /// <returns>A new <see cref="Error" /> with the hint.</returns>
         /// <remarks>
         ///     This stores a delay whose start is not known; where a delay is received, use <see cref="WithRetryAfter(Error, TimeSpan, DateTimeOffset)" />.
@@ -175,7 +177,7 @@ public static class ErrorResilienceExtensions
         ///     Returns a copy of the error that stores the earliest time to retry the operation;
         ///     the rules are those of <see cref="ErrorBuilderResilienceExtensions.WithRetryAfter(ErrorBuilder, DateTimeOffset)" />.
         /// </summary>
-        /// <param name="retryAt">The time; it may be in the past and have any offset. It is stored in UTC, rounded up to the next whole second.</param>
+        /// <param name="retryAt">The time; it may be in the past and have any offset. It is stored in UTC, with its fraction of a second.</param>
         /// <returns>A new <see cref="Error" /> with the hint.</returns>
         /// <exception cref="ArgumentNullException">If the <paramref name="error" /> is <see langword="null" />.</exception>
         public Error WithRetryAfter(DateTimeOffset retryAt)
@@ -192,7 +194,7 @@ public static class ErrorResilienceExtensions
         ///     Returns a copy of the error that stores a delay that was received, with the time it was received;
         ///     the rules are those of <see cref="ErrorBuilderResilienceExtensions.WithRetryAfter(ErrorBuilder, TimeSpan, DateTimeOffset)" />.
         /// </summary>
-        /// <param name="delay">The delay as it was received; zero or more. A fraction of a second is rounded up to the next whole second.</param>
+        /// <param name="delay">The delay as it was received; zero or more. It is stored as given, with its fraction of a second.</param>
         /// <param name="receivedAt">When the delay was received; it may be in the past and have any offset.</param>
         /// <returns>A new <see cref="Error" /> with the hint: the delay, and when the wait ends.</returns>
         /// <exception cref="ArgumentNullException">If the <paramref name="error" /> is <see langword="null" />.</exception>

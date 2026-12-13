@@ -31,21 +31,34 @@ namespace Maple.Results.Extensions.Resilience.Abstractions;
 public static class ResilienceMetadataKeys
 {
     /// <summary>
-    ///     The key of the time when the wait ends: a <see cref="string" /> with a UTC date and time in whole seconds,
-    ///     in the format <c>yyyy-MM-dd'T'HH:mm:sszzz</c> (invariant culture), e.g., <c>2026-10-21T07:28:00+00:00</c>.
+    ///     The key of the time when the wait ends: a <see cref="string" /> with a UTC date and time, to the tick,
+    ///     in the format <c>yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz</c> (invariant culture), e.g., <c>2026-10-21T07:28:00+00:00</c> or
+    ///     <c>2026-10-21T07:28:01.5+00:00</c>.
     /// </summary>
     /// <remarks>
-    ///     The offset is always <c>+00:00</c>, never <c>Z</c>: by RFC 9557, <c>+00:00</c> says that UTC is the reference,
-    ///     while <c>Z</c> says that the local offset is unknown. The date may be in the past.
+    ///     <para>
+    ///         The fraction of a second is written only when there is one, without its trailing zeros (up to seven digits, ticks of 100 ns).
+    ///     </para>
+    ///     <para>
+    ///         The offset is always <c>+00:00</c>, never <c>Z</c>: by RFC 9557, <c>+00:00</c> says that UTC is the reference,
+    ///         while <c>Z</c> says that the local offset is unknown. The date may be in the past.
+    ///     </para>
     /// </remarks>
     public const string RetryAfterDate = "retryAfterDate";
 
     /// <summary>
-    ///     The key of the delay before the operation is retried, as the source gave it: a <see cref="long" /> with the number of whole seconds,
-    ///     from <c>0</c> to <c>922337203685</c> (the largest number of whole seconds of a <see cref="System.TimeSpan" />), e.g., <c>120</c>.
+    ///     The key of the delay before the operation is retried, as the source gave it: a <see cref="decimal" /> with the number of seconds and their
+    ///     fraction, to the tick, from <c>0</c> to <c>922337203685.4775807</c> (<see cref="System.TimeSpan.MaxValue" /> in seconds), e.g., <c>120</c>
+    ///     or <c>1.5</c>.
     /// </summary>
     /// <remarks>
-    ///     A delay counts from the moment it was received. When <see cref="RetryAfterDate" /> is present too, it holds that moment plus the delay.
+    ///     <para>
+    ///         Whole seconds have no fraction digits, so a serializer writes them as a whole number (e.g., <c>120</c>). In JSON the value is a number that
+    ///         may have a fraction: a client reads it as one, not as an integer.
+    ///     </para>
+    ///     <para>
+    ///         A delay counts from the moment it was received. When <see cref="RetryAfterDate" /> is present too, it holds that moment plus the delay.
+    ///     </para>
     /// </remarks>
     public const string RetryAfterSeconds = "retryAfterSeconds";
 

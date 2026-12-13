@@ -162,6 +162,23 @@ public class RetryAfterUnitTests
     }
 
     [Fact]
+    public void GetRemaining_DelayWithFractionAndRetryAt_CountsExactly()
+    {
+        // Arrange (retry-after-ms: 200, received 50 ms ago)
+        var error = Error.Unavailable(TypeUri, Title)
+            .WithRetryAfter(TimeSpan.FromMilliseconds(200), Now.AddMilliseconds(-50));
+
+        error.TryGetRetryAfter(out var retryAfter, Clock).ShouldBeTrue();
+
+        // Act
+        var remaining = retryAfter.GetRemaining(Clock);
+
+        // Assert
+        remaining.ShouldBe(TimeSpan.FromMilliseconds(150));
+        retryAfter.GetRemainingSeconds(Clock).ShouldBe(1L);
+    }
+
+    [Fact]
     public void GetRemaining_NoTimeProvider_UsesSystemClock()
     {
         // Arrange
