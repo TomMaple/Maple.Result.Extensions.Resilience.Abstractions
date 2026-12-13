@@ -39,7 +39,7 @@ public class ErrorResilienceExtensionsUnitTests
 
         // Assert
         result.ShouldBe(expected);
-        result.Metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(2L);
+        result.Metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(1.2m);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class ErrorResilienceExtensionsUnitTests
 
         // Assert
         result.ShouldBe(expected);
-        result.Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:28:01+00:00");
+        result.Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:28:00.4+00:00");
     }
 
     [Fact]
@@ -75,8 +75,8 @@ public class ErrorResilienceExtensionsUnitTests
 
         // Assert
         result.ShouldBe(expected);
-        result.Metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(2L);
-        result.Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:28:03+00:00");
+        result.Metadata[ResilienceMetadataKeys.RetryAfterSeconds].ShouldBe(1.2m);
+        result.Metadata[ResilienceMetadataKeys.RetryAfterDate].ShouldBe("2026-10-21T07:28:01.6+00:00");
     }
 
     [Fact]
@@ -202,34 +202,59 @@ public class ErrorResilienceExtensionsUnitTests
 
     #region TryGetRetryAfter: seconds
 
-    public static TheoryData<object, long> ReadableSeconds => new()
+    public static TheoryData<object, TimeSpan> ReadableSeconds => new()
     {
-        { (sbyte)120, 120L },
-        { (byte)120, 120L },
-        { (short)120, 120L },
-        { (ushort)120, 120L },
-        { 120, 120L },
-        { 120u, 120L },
-        { 120L, 120L },
-        { 120UL, 120L },
-        { 120m, 120L },
-        { 120.0, 120L },
-        { 120f, 120L },
-        { 0, 0L },
-        { 0L, 0L },
-        { 0.0, 0L },
-        { -0.0, 0L },
-        { 922_337_203_685L, 922_337_203_685L },
-        { 922_337_203_685UL, 922_337_203_685L },
-        { 922_337_203_685m, 922_337_203_685L },
-        { 922_337_203_685.0, 922_337_203_685L },
+        { (sbyte)120, TimeSpan.FromSeconds(120) },
+        { (byte)120, TimeSpan.FromSeconds(120) },
+        { (short)120, TimeSpan.FromSeconds(120) },
+        { (ushort)120, TimeSpan.FromSeconds(120) },
+        { 120, TimeSpan.FromSeconds(120) },
+        { 120u, TimeSpan.FromSeconds(120) },
+        { 120L, TimeSpan.FromSeconds(120) },
+        { 120UL, TimeSpan.FromSeconds(120) },
+        { 120m, TimeSpan.FromSeconds(120) },
+        { 120.0m, TimeSpan.FromSeconds(120) },
+        { 120.0, TimeSpan.FromSeconds(120) },
+        { 120f, TimeSpan.FromSeconds(120) },
+        { 0, TimeSpan.Zero },
+        { 0L, TimeSpan.Zero },
+        { 0m, TimeSpan.Zero },
+        { 0.0, TimeSpan.Zero },
+        { -0.0, TimeSpan.Zero },
+        { -0.0f, TimeSpan.Zero },
+        { 1.5m, TimeSpan.FromMilliseconds(1_500) },
+        { 1.5, TimeSpan.FromMilliseconds(1_500) },
+        { 1.5f, TimeSpan.FromMilliseconds(1_500) },
+        // A double or a float is read as the shortest decimal that gives it back, the number as it was written (e.g., in JSON):
+        // the double 0.1 is a little more than 0.1, and the float 1.2 a little more than 1.2.
+        { 0.1, TimeSpan.FromMilliseconds(100) },
+        { 0.2, TimeSpan.FromMilliseconds(200) },
+        { 1.2f, TimeSpan.FromMilliseconds(1_200) },
+        { 1E-05, TimeSpan.FromTicks(100) },
+        { 0.0000001m, TimeSpan.FromTicks(1) },
+        // A part of a tick is rounded up: the delay is never shorter than the value.
+        { 0.00000001m, TimeSpan.FromTicks(1) },
+        { 0.00000015m, TimeSpan.FromTicks(2) },
+        { 1E-300, TimeSpan.FromTicks(1) },
+        { float.Epsilon, TimeSpan.FromTicks(1) },
+        { 0.0000000000000000000000000001m, TimeSpan.FromTicks(1) },
+        { 7.0000000000000000000000000001m, TimeSpan.FromSeconds(7) + TimeSpan.FromTicks(1) },
+        { 922_337_203_685L, TimeSpan.FromSeconds(922_337_203_685) },
+        { 922_337_203_685UL, TimeSpan.FromSeconds(922_337_203_685) },
+        { 922_337_203_685m, TimeSpan.FromSeconds(922_337_203_685) },
+        { 922_337_203_685.0, TimeSpan.FromSeconds(922_337_203_685) },
+        { 922_337_203_685.4775807m, TimeSpan.MaxValue },
+        { 922_337_203_685.47758069m, TimeSpan.MaxValue },
+        { 922_337_203_685.4775, TimeSpan.FromTicks(9_223_372_036_854_775_000) },
     };
 
     public static TheoryData<object?> UnreadableSeconds => new()
     {
-        1.5,
-        1.5m,
-        1.5f,
+        -0.0000001m,
+        -0.0000000000000000000000000001m,
+        -1E-300,
+        -float.Epsilon,
+        -1.5,
         -5,
         -5L,
         (sbyte)-5,
@@ -245,7 +270,11 @@ public class ErrorResilienceExtensionsUnitTests
         922_337_203_686L,
         922_337_203_686UL,
         922_337_203_686m,
+        922_337_203_685.47758071m,
+        922_337_203_685.4775808m,
         922_337_203_686.0,
+        922_337_203_685.4777,
+        1E+300,
         long.MaxValue,
         ulong.MaxValue,
         decimal.MaxValue,
@@ -260,7 +289,7 @@ public class ErrorResilienceExtensionsUnitTests
 
     [Theory]
     [MemberData(nameof(ReadableSeconds))]
-    public void TryGetRetryAfter_ReadableSeconds_ReturnsDelay(object value, long expectedSeconds)
+    public void TryGetRetryAfter_ReadableSeconds_ReturnsDelay(object value, TimeSpan expectedDelay)
     {
         // Arrange
         var error = CreateError()
@@ -273,9 +302,9 @@ public class ErrorResilienceExtensionsUnitTests
         found.ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
         retryAfter.Kind.ShouldBe(RetryAfterKind.Delay);
-        retryAfter.Delay.ShouldBe(TimeSpan.FromTicks(expectedSeconds * TimeSpan.TicksPerSecond));
+        retryAfter.Delay.ShouldBe(expectedDelay);
         retryAfter.RetryAt.ShouldBeNull();
-        retryAfter.GetRemaining(Clock).ShouldBe(TimeSpan.FromTicks(expectedSeconds * TimeSpan.TicksPerSecond));
+        retryAfter.GetRemaining(Clock).ShouldBe(expectedDelay);
     }
 
     [Theory]
@@ -601,7 +630,7 @@ public class ErrorResilienceExtensionsUnitTests
         retryAfter.ShouldNotBeNull();
         retryAfter.Kind.ShouldBe(RetryAfterKind.Date);
         retryAfter.Delay.ShouldBeNull();
-        retryAfter.RetryAt.ShouldBe(InTwentyEightMinutes.AddSeconds(1));
+        retryAfter.RetryAt.ShouldBe(InTwentyEightMinutes.AddMilliseconds(400));
     }
 
     [Fact]
@@ -618,8 +647,26 @@ public class ErrorResilienceExtensionsUnitTests
         found.ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
         retryAfter.Kind.ShouldBe(RetryAfterKind.Delay);
-        retryAfter.Delay.ShouldBe(TimeSpan.FromSeconds(120));
+        retryAfter.Delay.ShouldBe(TimeSpan.FromMilliseconds(119_500));
         retryAfter.RetryAt.ShouldBeNull();
+    }
+
+    [Fact]
+    public void TryGetRetryAfter_WrittenWithFractionAndReceivedAt_ReturnsExactValues()
+    {
+        // Arrange
+        var receivedAt = Now.AddTicks(1_234_567);
+        var error = CreateError()
+            .WithRetryAfter(TimeSpan.FromTicks(2_000_001), receivedAt);
+
+        // Act
+        var found = error.TryGetRetryAfter(out var retryAfter, Clock);
+
+        // Assert
+        found.ShouldBeTrue();
+        retryAfter.ShouldNotBeNull();
+        retryAfter.Delay.ShouldBe(TimeSpan.FromTicks(2_000_001));
+        retryAfter.RetryAt.ShouldBe(receivedAt.AddTicks(2_000_001));
     }
 
     #endregion
@@ -665,7 +712,7 @@ public class ErrorResilienceExtensionsUnitTests
     }
 
     [Theory]
-    [InlineData(1.5)]
+    [InlineData(-1.5)]
     [InlineData("30")]
     [InlineData(null)]
     public void TryGetRetryAfter_UnreadableSecondsAndReadableDate_ReturnsDate(object? seconds)
