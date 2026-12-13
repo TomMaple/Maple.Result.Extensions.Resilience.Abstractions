@@ -13,7 +13,8 @@ using System;
 namespace Maple.Results.Extensions.Resilience.Abstractions.Helpers;
 
 /// <summary>
-///     Rounds durations and instants up to whole seconds: a retry hint is never earlier than asked.
+///     Rounds a duration up to whole seconds, for an output that has whole seconds only (e.g., a <c>Retry-After</c> header):
+///     a retry hint is never earlier than asked.
 /// </summary>
 internal static class WholeSeconds
 {
@@ -35,7 +36,7 @@ internal static class WholeSeconds
     ///     </para>
     ///     <para>
     ///         The cap: rounded up, a duration in the last second before <see cref="TimeSpan.MaxValue" /> would be one second more than
-    ///         a <see cref="TimeSpan" /> holds, and the reader would not accept the stored value.
+    ///         a <see cref="TimeSpan" /> holds.
     ///     </para>
     /// </remarks>
     public static long RoundUp(TimeSpan duration)
@@ -45,23 +46,5 @@ internal static class WholeSeconds
         return fractionTicks == 0
             ? seconds
             : Math.Min(seconds + 1, MaxSeconds);
-    }
-
-    /// <summary>
-    ///     Rounds a fraction of a second up to the next whole second; in the last second before <see cref="DateTimeOffset.MaxValue" />,
-    ///     where that would overflow, the fraction is dropped.
-    /// </summary>
-    public static DateTimeOffset RoundUp(DateTimeOffset value)
-    {
-        var fractionTicks = value.Ticks % TimeSpan.TicksPerSecond;
-        if (fractionTicks == 0)
-            return value;
-
-        var ticksToNextSecond = TimeSpan.TicksPerSecond - fractionTicks;
-        var canRoundUp = DateTimeOffset.MaxValue.Ticks - value.Ticks >= ticksToNextSecond;
-
-        return canRoundUp
-            ? value.AddTicks(ticksToNextSecond)
-            : value.AddTicks(-fractionTicks);
     }
 }

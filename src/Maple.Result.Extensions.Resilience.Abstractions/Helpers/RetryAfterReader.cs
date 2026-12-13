@@ -27,6 +27,12 @@ internal static class RetryAfterReader
     /// <summary>The preferred format of an HTTP-date (RFC 9110, section 5.6.7), e.g., <c>Wed, 21 Oct 2026 07:28:00 GMT</c>.</summary>
     private const string HttpDateFormat = "r";
 
+    /// <summary>The largest number of seconds that a <see cref="TimeSpan" /> holds, with its fraction: <see cref="TimeSpan.MaxValue" /> in seconds.</summary>
+    private const decimal MaxSeconds = 922_337_203_685.4775807m;
+
+    /// <summary>The smallest <see cref="decimal" /> that is more than zero.</summary>
+    private const decimal SmallestPositiveDecimal = 0.0000000000000000000000000001m;
+
     /// <summary>The format of a normalized RFC 3339 text without an offset.</summary>
     private const string Rfc3339Format = "yyyy-MM-dd'T'HH:mm:ss.fffffff";
 
@@ -100,16 +106,18 @@ internal static class RetryAfterReader
     }
 
     /// <summary>
-    ///     Reads a stored <see cref="ResilienceMetadataKeys.RetryAfterSeconds" /> value: a whole number of seconds that is not negative and
-    ///     fits a <see cref="TimeSpan" />, of any integral type, or a <see cref="decimal" />, <see cref="double" /> or <see cref="float" /> without a fraction.
+    ///     Reads a stored <see cref="ResilienceMetadataKeys.RetryAfterSeconds" /> value: a number of seconds, with or without a fraction, that is not
+    ///     negative and fits a <see cref="TimeSpan" />, of any integral type or a <see cref="decimal" />, <see cref="double" /> or <see cref="float" />.
     /// </summary>
     /// <param name="value">The stored value.</param>
-    /// <param name="delay">The delay, or <see cref="TimeSpan.Zero" /> if the value is not readable.</param>
+    /// <param name="delay">
+    ///     The delay, a part of a tick rounded up, so that it is never shorter than the value; <see cref="TimeSpan.Zero" /> if the value is not readable.
+    /// </param>
     /// <returns><see langword="true" /> if the value is readable.</returns>
     public static bool TryReadSeconds(object? value, out TimeSpan delay)
     {
-        // -1 for a value that is not readable: TryFromSeconds rejects every negative number. Every type of the list widens to long.
-        long seconds = value switch
+        // null for a value that is not readable. Every integral type widens to decimal exactly; NaN matches no relational pattern.
+        decimal? seconds = value switch
         {
             sbyte number => number,
             byte number => number,
@@ -118,11 +126,11 @@ internal static class RetryAfterReader
             int number => number,
             uint number => number,
             long number => number,
-            ulong number and <= WholeSeconds.MaxSeconds => (long)number,
-            decimal number when IsWholeSeconds(number) => (long)number,
-            double number when IsWholeSeconds(number) => (long)number,
-            float number when IsWholeSeconds(number) => (long)number,
-            _ => -1
+            ulong number => number,
+            decimal number => number,
+            double number and >= 0 => ParseShortest(number.ToString("R", CultureInfo.InvariantCulture), isPositive: number > 0),
+            float number and >= 0 => ParseShortest(number.ToString("R", CultureInfo.InvariantCulture), isPositive: number > 0),
+            _ => null
         };
 
         return TryFromSeconds(seconds, out delay);
@@ -130,28 +138,39 @@ internal static class RetryAfterReader
 
     #region helper methods
 
-    private static bool IsWholeSeconds(decimal number)
-        => decimal.IsInteger(number) && number is >= 0 and <= WholeSeconds.MaxSeconds;
+    /// <summary>
+    ///     Reads the shortest text that gives a <see cref="double" /> or a <see cref="float" /> back, as a <see cref="decimal" />: the number as it was
+    ///     written (e.g., <c>0.1</c> in JSON), not its binary value, which is a little more or less.
+    /// </summary>
+    /// <param name="text">The shortest text of the number (format <c>R</c>), e.g., <c>0.1</c> or <c>1E-05</c>.</param>
+    /// <param name="isPositive">Whether the number is more than zero.</param>
+    /// <returns>The number; <see langword="null" /> for one beyond the range of a <see cref="decimal" />, an infinity or NaN.</returns>
+    private static decimal? ParseShortest(string text, bool isPositive)
+    {
+        if (!decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
+            return null;
+
+        // A number below the smallest decimal that is more than zero parses as zero: kept more than zero, it is read as one tick.
+        return number == 0 && isPositive
+            ? SmallestPositiveDecimal
+            : number;
+    }
 
     /// <summary>
-    ///     Whether the number is a whole number of seconds that a <see cref="TimeSpan" /> holds;
-    ///     a <see cref="float" /> widens to a <see cref="double" /> exactly.
+    ///     Converts seconds to a delay; a part of a tick (100 ns) is rounded up, so that the delay is never shorter than the seconds.
     /// </summary>
-    /// <remarks>
-    ///     <see cref="double.IsInteger" /> is <see langword="false" /> for NaN and the infinities; <c>-0.0</c> is a whole number that is not negative.
-    /// </remarks>
-    private static bool IsWholeSeconds(double number)
-        => double.IsInteger(number) && number is >= 0 and <= WholeSeconds.MaxSeconds;
-
-    private static bool TryFromSeconds(long seconds, out TimeSpan delay)
+    private static bool TryFromSeconds(decimal? seconds, out TimeSpan delay)
     {
-        if (seconds is < 0 or > WholeSeconds.MaxSeconds)
+        if (seconds is not { } number || number is < 0 or > MaxSeconds)
         {
             delay = TimeSpan.Zero;
             return false;
         }
 
-        delay = TimeSpan.FromTicks(seconds * TimeSpan.TicksPerSecond);
+        // The product is exact: multiplying by 10^7 moves the decimal point of a decimal, and it fits, because the seconds are at most MaxSeconds.
+        var ticks = decimal.Ceiling(number * TimeSpan.TicksPerSecond);
+
+        delay = TimeSpan.FromTicks((long)ticks);
         return true;
     }
 
