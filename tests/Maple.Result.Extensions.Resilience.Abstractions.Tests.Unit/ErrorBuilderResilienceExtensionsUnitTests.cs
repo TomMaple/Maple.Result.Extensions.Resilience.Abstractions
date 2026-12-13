@@ -19,9 +19,6 @@ public class ErrorBuilderResilienceExtensionsUnitTests
     private const string Title = "The service is unavailable.";
     private static readonly ErrorUri TypeUri = ErrorUri.Tag("tag:example.com,2024:Test");
 
-    /// <summary>How close a delay that is read from seconds is to the stored value: they are read as a <see cref="double" />.</summary>
-    private static readonly TimeSpan SecondsPrecision = TimeSpan.FromMilliseconds(1);
-
     #region WithRetryAfter(TimeSpan)
 
     [Fact]
@@ -68,7 +65,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
     [InlineData(1L)]
     [InlineData(0L)]
     [InlineData(long.MaxValue)]
-    public void WithRetryAfterDelay_AnyDelay_IsReadBackWithinOneMillisecond(long ticks)
+    public void WithRetryAfterDelay_AnyDelay_IsReadBackExactly(long ticks)
     {
         // Arrange
         var delay = TimeSpan.FromTicks(ticks);
@@ -82,7 +79,7 @@ public class ErrorBuilderResilienceExtensionsUnitTests
         // Assert
         found.ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
-        retryAfter.Delay.ShouldNotBeNull().ShouldBe(delay, SecondsPrecision);
+        retryAfter.Delay.ShouldBe(delay);
     }
 
     [Fact]

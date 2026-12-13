@@ -23,8 +23,8 @@ public class ErrorResilienceExtensionsUnitTests
     private static readonly DateTimeOffset InTwentyEightMinutes = new(2026, 10, 21, 7, 28, 0, TimeSpan.Zero);
     private static readonly TimeProvider Clock = new FixedTimeProvider(Now);
 
-    /// <summary>How close a delay that is read from seconds is to the stored value: they are read as a <see cref="double" />.</summary>
-    private static readonly TimeSpan SecondsPrecision = TimeSpan.FromMilliseconds(1);
+    /// <summary>How close a delay that is read from a <see cref="double" /> or a <see cref="float" /> is to the value.</summary>
+    private static readonly TimeSpan DoublePrecision = TimeSpan.FromMilliseconds(1);
 
     #region WithRetryAfter
 
@@ -205,7 +205,7 @@ public class ErrorResilienceExtensionsUnitTests
 
     #region TryGetRetryAfter: seconds
 
-    public static TheoryData<object, TimeSpan> ReadableSeconds => new()
+    public static TheoryData<object, TimeSpan> ReadableExactSeconds => new()
     {
         { (sbyte)120, TimeSpan.FromSeconds(120) },
         { (byte)120, TimeSpan.FromSeconds(120) },
@@ -217,33 +217,41 @@ public class ErrorResilienceExtensionsUnitTests
         { 120UL, TimeSpan.FromSeconds(120) },
         { 120m, TimeSpan.FromSeconds(120) },
         { 120.0m, TimeSpan.FromSeconds(120) },
-        { 120.0, TimeSpan.FromSeconds(120) },
-        { 120f, TimeSpan.FromSeconds(120) },
         { 0, TimeSpan.Zero },
         { 0L, TimeSpan.Zero },
         { 0m, TimeSpan.Zero },
+        { 1.5m, TimeSpan.FromMilliseconds(1_500) },
+        { 0.1m, TimeSpan.FromMilliseconds(100) },
+        { 1.2345678m, TimeSpan.FromTicks(12_345_678) },
+        { 0.0000001m, TimeSpan.FromTicks(1) },
+        // A part of a tick is dropped.
+        { 0.00000019m, TimeSpan.FromTicks(1) },
+        { 922_337_203_685L, TimeSpan.FromSeconds(922_337_203_685) },
+        { 922_337_203_685UL, TimeSpan.FromSeconds(922_337_203_685) },
+        { 922_337_203_685m, TimeSpan.FromSeconds(922_337_203_685) },
+        { 922_337_203_685.4775807m, TimeSpan.MaxValue },
+    };
+
+    public static TheoryData<object, TimeSpan> ReadableDoubleSeconds => new()
+    {
+        { 120.0, TimeSpan.FromSeconds(120) },
+        { 120f, TimeSpan.FromSeconds(120) },
         { 0.0, TimeSpan.Zero },
         { -0.0, TimeSpan.Zero },
         { -0.0f, TimeSpan.Zero },
-        { 1.5m, TimeSpan.FromMilliseconds(1_500) },
         { 1.5, TimeSpan.FromMilliseconds(1_500) },
         { 1.5f, TimeSpan.FromMilliseconds(1_500) },
         { 0.1, TimeSpan.FromMilliseconds(100) },
         { 0.2, TimeSpan.FromMilliseconds(200) },
         { 1.2f, TimeSpan.FromMilliseconds(1_200) },
-        { 0.001m, TimeSpan.FromMilliseconds(1) },
-        { 1.2345678m, TimeSpan.FromTicks(12_345_678) },
-        { 922_337_203_685L, TimeSpan.FromSeconds(922_337_203_685) },
-        { 922_337_203_685UL, TimeSpan.FromSeconds(922_337_203_685) },
-        { 922_337_203_685m, TimeSpan.FromSeconds(922_337_203_685) },
+        { 1E-300, TimeSpan.Zero },
         { 922_337_203_685.0, TimeSpan.FromSeconds(922_337_203_685) },
-        { 922_337_203_685.4775807m, TimeSpan.MaxValue },
         { TimeSpan.MaxValue.TotalSeconds, TimeSpan.MaxValue },
     };
 
     public static TheoryData<object?> UnreadableSeconds => new()
     {
-        -0.001m,
+        -0.0000001m,
         -1E-300,
         -float.Epsilon,
         -1.5,
@@ -262,6 +270,8 @@ public class ErrorResilienceExtensionsUnitTests
         922_337_203_686L,
         922_337_203_686UL,
         922_337_203_686m,
+        922_337_203_685.47758071m,
+        922_337_203_685.4775808m,
         922_337_203_686.0,
         922_337_203_685.4777,
         1E+300,
@@ -278,8 +288,28 @@ public class ErrorResilienceExtensionsUnitTests
     };
 
     [Theory]
-    [MemberData(nameof(ReadableSeconds))]
-    public void TryGetRetryAfter_ReadableSeconds_ReturnsDelay(object value, TimeSpan expectedDelay)
+    [MemberData(nameof(ReadableExactSeconds))]
+    public void TryGetRetryAfter_IntegralOrDecimalSeconds_ReturnsExactDelay(object value, TimeSpan expectedDelay)
+    {
+        // Arrange
+        var error = CreateError()
+            .WithMetadata(ResilienceMetadataKeys.RetryAfterSeconds, value);
+
+        // Act
+        var found = error.TryGetRetryAfter(out var retryAfter, Clock);
+
+        // Assert
+        found.ShouldBeTrue();
+        retryAfter.ShouldNotBeNull();
+        retryAfter.Kind.ShouldBe(RetryAfterKind.Delay);
+        retryAfter.Delay.ShouldBe(expectedDelay);
+        retryAfter.RetryAt.ShouldBeNull();
+        retryAfter.GetRemaining(Clock).ShouldBe(expectedDelay);
+    }
+
+    [Theory]
+    [MemberData(nameof(ReadableDoubleSeconds))]
+    public void TryGetRetryAfter_DoubleOrFloatSeconds_ReturnsDelayWithinOneMillisecond(object value, TimeSpan expectedDelay)
     {
         // Arrange
         var error = CreateError()
@@ -293,7 +323,7 @@ public class ErrorResilienceExtensionsUnitTests
         retryAfter.ShouldNotBeNull();
         retryAfter.Kind.ShouldBe(RetryAfterKind.Delay);
         var delay = retryAfter.Delay.ShouldNotBeNull();
-        delay.ShouldBe(expectedDelay, SecondsPrecision);
+        delay.ShouldBe(expectedDelay, DoublePrecision);
         retryAfter.RetryAt.ShouldBeNull();
         retryAfter.GetRemaining(Clock).ShouldBe(delay);
     }
@@ -643,7 +673,7 @@ public class ErrorResilienceExtensionsUnitTests
     }
 
     [Fact]
-    public void TryGetRetryAfter_WrittenWithFractionAndReceivedAt_ReturnsValuesWithFraction()
+    public void TryGetRetryAfter_WrittenWithFractionAndReceivedAt_ReturnsExactValues()
     {
         // Arrange
         var receivedAt = Now.AddTicks(1_234_567);
@@ -656,7 +686,7 @@ public class ErrorResilienceExtensionsUnitTests
         // Assert
         found.ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
-        retryAfter.Delay.ShouldNotBeNull().ShouldBe(TimeSpan.FromTicks(2_000_001), SecondsPrecision);
+        retryAfter.Delay.ShouldBe(TimeSpan.FromTicks(2_000_001));
         retryAfter.RetryAt.ShouldBe(receivedAt.AddTicks(2_000_001));
     }
 
