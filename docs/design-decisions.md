@@ -44,6 +44,9 @@ A `decimal` holds every delay of a `TimeSpan` exactly, up to `TimeSpan.MaxValue`
 ### A date beyond `DateTimeOffset.MaxValue` stores the seconds only
 When `receivedAt` plus the delay is beyond `DateTimeOffset.MaxValue`, `WithRetryAfter(delay, receivedAt)` stores `retryAfterSeconds` and removes `retryAfterDate`, and does not throw. There is no instant to store, and the call runs while a failure is handled, where an exception would replace the error. A negative delay still throws, before the builder is changed.
 
+### A hint is passed on as received, not copied
+No writer takes a `RetryAfter`. A service that passes the hint of another service on stores the time that is left, received now: `WithRetryAfter(retryAfter.GetRemaining(timeProvider), receivedAt: timeProvider.GetUtcNow())`. An exact copy would be the wrong value for a delay without a date (e.g., from an error that the other service reuses): it has no moment, and the next reader would wait the full delay again, while the service knows when it received it (see [A delay that was received keeps its moment](#a-delay-that-was-received-keeps-its-moment)). The line above also cannot throw, which a copy that rebuilds the time of receipt (`retryAt - delay`) does near `DateTimeOffset.MinValue`. A writer for an exact copy can be added later without breaking anyone, if a case needs one. See [Passing a hint on](guides/retry-hint.md#passing-a-hint-on).
+
 ### Each writer replaces only its own keys
 A writer of the hint replaces the hint: it stores its key or keys and removes the other one. It leaves the `retryable` flag, and `WithRetryable` leaves the hint, so the two can be set in any order. A key that differs only in case (e.g., `RetryAfterSeconds` taken from a response body) is replaced, and the keys are stored in the spelling of `ResilienceMetadataKeys`. See [Case of the keys](metadata-format.md#case-of-the-keys).
 

@@ -8,6 +8,7 @@ How to store on an `Error` how long to wait before the operation is retried, and
 * [Reading the hint](#reading-the-hint)
 * [RetryAfter](#retryafter)
 * [What the readers accept](#what-the-readers-accept)
+* [Passing a hint on](#passing-a-hint-on)
 * [Clocks and tests](#clocks-and-tests)
 
 ## Storing the hint
@@ -92,6 +93,21 @@ A hint can come from another service, through JSON, so the readers accept more t
 * No stored value makes the readers throw. A value that is not readable counts as absent.
 
 See more: [Reading the values](../metadata-format.md#reading-the-values)
+
+## Passing a hint on
+A service that passes the hint of another service on to its own caller, in an error of its own, stores the time that is left, received now:
+```csharp
+var builder = ErrorBuilder.Unavailable(typeUri, "The payment service is unavailable.");
+if (upstreamError.TryGetRetryAfter(out var retryAfter))
+    builder.WithRetryAfter(retryAfter.GetRemaining(timeProvider), receivedAt: timeProvider.GetUtcNow());
+```
+
+This works for every form of the hint:
+* **A delay without a date** (e.g., from an error that the other service reuses) gets its moment: the service received it now, so the wait ends at now plus the delay, and a reader after it does not wait the full delay again.
+* **A date**, with or without a delay, keeps its end of the wait.
+* **A date that has passed** gives zero: the wait is over.
+
+It never throws: the time that is left is zero or more, and an end beyond `DateTimeOffset.MaxValue` stores the seconds only. The caller then gets, as `Delay`, the time that was left when the hint was passed on, not the delay as the other service gave it, and a date of the other service becomes a delay with a date.
 
 ## Clocks and tests
 `GetRemaining`, `GetRemainingSeconds`, and the readers of a date without an offset, read the system clock. Pass a `TimeProvider` to set “now”, e.g., a fake clock in a test (`FakeTimeProvider` of `Microsoft.Extensions.TimeProvider.Testing`), or the clock of the retry pipeline:
