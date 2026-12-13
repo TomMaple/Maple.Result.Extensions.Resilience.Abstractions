@@ -27,11 +27,8 @@ internal static class RetryAfterReader
     /// <summary>The preferred format of an HTTP-date (RFC 9110, section 5.6.7), e.g., <c>Wed, 21 Oct 2026 07:28:00 GMT</c>.</summary>
     private const string HttpDateFormat = "r";
 
-    /// <summary>The largest number of seconds that a <see cref="TimeSpan" /> holds, with its fraction: <see cref="TimeSpan.MaxValue" /> in seconds.</summary>
-    private const decimal MaxSeconds = 922_337_203_685.4775807m;
-
-    /// <summary>The smallest <see cref="decimal" /> that is more than zero.</summary>
-    private const decimal SmallestPositiveDecimal = 0.0000000000000000000000000001m;
+    /// <summary>The largest number of seconds that a <see cref="TimeSpan" /> holds: <see cref="TimeSpan.TotalSeconds" /> of <see cref="TimeSpan.MaxValue" />.</summary>
+    private const double MaxSeconds = 922_337_203_685.4775807;
 
     /// <summary>The format of a normalized RFC 3339 text without an offset.</summary>
     private const string Rfc3339Format = "yyyy-MM-dd'T'HH:mm:ss.fffffff";
@@ -110,14 +107,16 @@ internal static class RetryAfterReader
     ///     negative and fits a <see cref="TimeSpan" />, of any integral type or a <see cref="decimal" />, <see cref="double" /> or <see cref="float" />.
     /// </summary>
     /// <param name="value">The stored value.</param>
-    /// <param name="delay">
-    ///     The delay, a part of a tick rounded up, so that it is never shorter than the value; <see cref="TimeSpan.Zero" /> if the value is not readable.
-    /// </param>
+    /// <param name="delay">The delay; <see cref="TimeSpan.Zero" /> if the value is not readable.</param>
     /// <returns><see langword="true" /> if the value is readable.</returns>
+    /// <remarks>
+    ///     The value is read as a <see cref="double" />: that is precise enough for a delay, to far less than a millisecond up to
+    ///     <see cref="TimeSpan.MaxValue" />.
+    /// </remarks>
     public static bool TryReadSeconds(object? value, out TimeSpan delay)
     {
-        // null for a value that is not readable. Every integral type widens to decimal exactly; NaN matches no relational pattern.
-        decimal? seconds = value switch
+        // NaN for a value that is not readable: NaN is outside every range.
+        double seconds = value switch
         {
             sbyte number => number,
             byte number => number,
@@ -127,52 +126,23 @@ internal static class RetryAfterReader
             uint number => number,
             long number => number,
             ulong number => number,
-            decimal number => number,
-            double number and >= 0 => ParseShortest(number.ToString("R", CultureInfo.InvariantCulture), isPositive: number > 0),
-            float number and >= 0 => ParseShortest(number.ToString("R", CultureInfo.InvariantCulture), isPositive: number > 0),
-            _ => null
+            decimal number => (double)number,
+            double number => number,
+            float number => number,
+            _ => double.NaN
         };
 
-        return TryFromSeconds(seconds, out delay);
-    }
-
-    #region helper methods
-
-    /// <summary>
-    ///     Reads the shortest text that gives a <see cref="double" /> or a <see cref="float" /> back, as a <see cref="decimal" />: the number as it was
-    ///     written (e.g., <c>0.1</c> in JSON), not its binary value, which is a little more or less.
-    /// </summary>
-    /// <param name="text">The shortest text of the number (format <c>R</c>), e.g., <c>0.1</c> or <c>1E-05</c>.</param>
-    /// <param name="isPositive">Whether the number is more than zero.</param>
-    /// <returns>The number; <see langword="null" /> for one beyond the range of a <see cref="decimal" />, an infinity or NaN.</returns>
-    private static decimal? ParseShortest(string text, bool isPositive)
-    {
-        if (!decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
-            return null;
-
-        // A number below the smallest decimal that is more than zero parses as zero: kept more than zero, it is read as one tick.
-        return number == 0 && isPositive
-            ? SmallestPositiveDecimal
-            : number;
-    }
-
-    /// <summary>
-    ///     Converts seconds to a delay; a part of a tick (100 ns) is rounded up, so that the delay is never shorter than the seconds.
-    /// </summary>
-    private static bool TryFromSeconds(decimal? seconds, out TimeSpan delay)
-    {
-        if (seconds is not { } number || number is < 0 or > MaxSeconds)
+        if (seconds is not (>= 0 and <= MaxSeconds))
         {
             delay = TimeSpan.Zero;
             return false;
         }
 
-        // The product is exact: multiplying by 10^7 moves the decimal point of a decimal, and it fits, because the seconds are at most MaxSeconds.
-        var ticks = decimal.Ceiling(number * TimeSpan.TicksPerSecond);
-
-        delay = TimeSpan.FromTicks((long)ticks);
+        delay = TimeSpan.FromSeconds(seconds);
         return true;
     }
+
+    #region helper methods
 
     /// <summary>
     ///     Parses an HTTP-date in the preferred format of RFC 9110; the obsolete formats are not accepted.

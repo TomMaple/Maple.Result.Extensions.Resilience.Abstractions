@@ -105,9 +105,8 @@ public static class ErrorResilienceExtensions
         ///                 <see cref="ResilienceMetadataKeys.RetryAfterSeconds" />: a number of seconds, with or without a fraction, that is not negative
         ///                 and fits a <see cref="TimeSpan" />, of any integral type (e.g., <see cref="int" /> or <see cref="long" />), or
         ///                 a <see cref="decimal" />, <see cref="double" /> or <see cref="float" /> (a deserializer may return any of them for a JSON
-        ///                 <c>120</c> or <c>1.5</c>). A <see cref="double" /> or a <see cref="float" /> is read as the shortest decimal that gives it back,
-        ///                 the number as it was written (e.g., <c>0.1</c>, not its binary value, which is a little more). A part of a tick (100 ns) is
-        ///                 rounded up, so the delay is never shorter than the value. Not readable: a negative value, NaN, an infinity, a value too large,
+        ///                 <c>120</c> or <c>1.5</c>). The value is read as a <see cref="double" />, so the delay may differ from it by a part of
+        ///                 a millisecond, which does not matter for a delay. Not readable: a negative value, NaN, an infinity, a value too large,
         ///                 a string, <see langword="null" />.
         ///             </description>
         ///         </item>
