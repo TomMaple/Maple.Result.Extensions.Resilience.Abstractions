@@ -73,6 +73,9 @@ A writer stores a date in the past as it is, and a date that names its offset (`
 ### The readers take an optional `TimeProvider`
 The date without an offset is the only rule of the readers that needs a clock. `TryGetRetryAfter`, `GetRetryAfter`, `IsRetryable` and `IsRetryableError` take a `TimeProvider?` for it (`null` is the system clock), so a test or a pipeline sets “now”. See [Clocks and tests](guides/retry-hint.md#clocks-and-tests).
 
+### “Now” is given as a `TimeProvider`, not as a `DateTimeOffset`
+`GetRemaining`, `GetRemainingSeconds` and the readers take “now” only as a `TimeProvider?`; there is no overload with a `DateTimeOffset now`. Code that has the time as a value (e.g., an orchestrator, which must not read the system clock, or a test with a fixed instant) cannot pass `null` instead, because `null` is the system clock: it wraps the value in a `TimeProvider` of three lines. An overload would save only that, and it would double the members that take “now”, make a call with `default` ambiguous, and leave the way of .NET, which gives a clock as a `TimeProvider` since .NET 8 (as *Polly* v8 does). An orchestrator that only waits needs neither: it uses `RetryAt` as the time of a durable timer. See [Clocks and tests](guides/retry-hint.md#clocks-and-tests).
+
 ## `RetryAfter`
 ### One reader, and it returns an object
 `TryGetRetryAfter(out RetryAfter? retryAfter)` is the only reader of the hint; there is no `TryGetRetryAfter(out TimeSpan delay)`. Two overloads that differ only in the type of the `out` parameter make `error.TryGetRetryAfter(out var hint)` ambiguous, and a `TimeSpan` cannot say when the wait ends, or which form the source gave.
