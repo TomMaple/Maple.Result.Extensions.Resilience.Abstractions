@@ -24,3 +24,5 @@
 	1. Supports *Native AOT* and trimming: the package produces no trimming or AOT warnings.
 	1. The members are declared in C# 14 extension blocks, and they compile to static extension methods that every C# version and other .NET languages can call.
 1. Consistent with the family: the names, the tag scheme of the error types, the versions and the conventions are those of the core and its companion packages.
+
+What the package leaves out or does differently on purpose, and why, is in the [design decisions](design-decisions.md).

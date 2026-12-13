@@ -27,6 +27,7 @@
   </Folder>
   <Folder Name="/docs/">
     <File Path="docs/conventions.md" />
+    <File Path="docs/design-decisions.md" />
     <File Path="docs/goals.md" />
     <File Path="docs/metadata-format.md" />
     <File Path="docs/releasing.md" />
