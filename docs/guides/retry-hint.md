@@ -101,4 +101,12 @@ var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 10, 21, 7, 27, 
 var remaining = result.GetRetryAfter(timeProvider)?.GetRemaining(timeProvider);  // 30 seconds before 07:28:00
 ```
 
-Code that must not read a clock at all, e.g., an orchestrator, which is replayed, uses `RetryAt` as it is, as the time of a durable timer.
+Code that must not read a clock at all, e.g., an orchestrator, which is replayed, uses `RetryAt` as it is, as the time of a durable timer. Where it needs the time that is left, it gives the time of its context as a `TimeProvider`; `null` would read the system clock:
+```csharp
+sealed class FixedTime(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+}
+
+var remaining = retryAfter.GetRemaining(new FixedTime(context.CurrentUtcDateTime));
+```
