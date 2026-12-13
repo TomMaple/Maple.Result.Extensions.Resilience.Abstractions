@@ -39,22 +39,26 @@ A service that reads this response later, e.g., at 07:27:30, waits the 30 second
 ## Keys
 | Key | Type | Value | Written by |
 | --- | --- | --- | --- |
-| `retryAfterSeconds` | `long` (JSON number) | The delay as the source gave it, in whole seconds, from 0 to 922,337,203,685 | `WithRetryAfter(delay)`, `WithRetryAfter(delay, receivedAt)` |
-| `retryAfterDate` | `string` | When the wait ends: a UTC date and time in whole seconds, `yyyy-MM-dd'T'HH:mm:sszzz` | `WithRetryAfter(retryAt)`, `WithRetryAfter(delay, receivedAt)` |
+| `retryAfterSeconds` | `decimal` (JSON number, may have a fraction) | The delay as the source gave it, in seconds with their fraction, from 0 to 922,337,203,685.4775807 | `WithRetryAfter(delay)`, `WithRetryAfter(delay, receivedAt)` |
+| `retryAfterDate` | `string` | When the wait ends: a UTC date and time with its fraction of a second, `yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz` | `WithRetryAfter(retryAt)`, `WithRetryAfter(delay, receivedAt)` |
 | `retryable` | `bool` (JSON `true` or `false`) | Whether the operation may be retried, whatever the category and the hint say | `WithRetryable(retryable)` |
 
 The keys, the types and the formats are a contract, so they never change. A writer stores the key in the spelling of the table.
 
 ## `retryAfterSeconds`
-The delay before the operation is retried, as the source gave it (e.g., `Retry-After: 120`), as a `long`:
-* a whole number of seconds: a fraction is rounded up, so the hint is never earlier than asked (1.2 seconds are stored as `2`);
-* from `0` to `922337203685`, the largest number of whole seconds of a `TimeSpan`: a longer delay is stored as that number.
+The delay before the operation is retried, as the source gave it (e.g., `Retry-After: 120` or `retry-after-ms: 1500`), as a `decimal`:
+* the seconds with their fraction, to the tick of a `TimeSpan` (100 ns), as given: 1.5 seconds are stored as `1.5`, and whole seconds as a whole number, e.g., `120`;
+* from `0` to `922337203685.4775807`, `TimeSpan.MaxValue` in seconds.
+
+In JSON the value is a number that may have a fraction: a client reads it as a number, not as an integer. A serializer may write a whole number with a fraction of zeros (*Newtonsoft.Json* writes `120.0`, *System.Text.Json* `120`): both are the same JSON number (*RFC 8259*, section 6), and the readers of this package read both.
+
+Only `Retry-After` has whole seconds; where a hint becomes that header again, `GetRemainingSeconds` rounds the time that is left up to whole seconds.
 
 A delay counts from the moment it was received (*RFC 9110*, section 10.2.3). Alone, it says nothing about that moment, so a reader counts it from the moment it reads: this is right for an error that is created once and reused (e.g., a static field), and wrong for a delay that was received, which also stores the date.
 
 ## `retryAfterDate`
-When the wait ends, as a `string` in the format `yyyy-MM-dd'T'HH:mm:sszzz` (invariant culture), e.g., `2026-10-21T07:28:00+00:00`:
-* the time is in UTC, and a fraction of a second is rounded up, so the hint is never earlier than asked;
+When the wait ends, as a `string` in the format `yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz` (invariant culture), e.g., `2026-10-21T07:28:00+00:00` or `2026-10-21T07:28:01.5+00:00`:
+* the time is in UTC, to the tick, as given: the fraction of a second is written only when there is one, without its trailing zeros (up to seven digits);
 * the offset is always `+00:00`, never `Z`: by *RFC 9557*, section 2, `+00:00` says that UTC is the reference, while `Z` says that the local offset is unknown;
 * it is an *RFC 3339* date and time (section 5.6), which any JSON client can parse;
 * it may be in the past: the wait is over.
@@ -81,10 +85,11 @@ A value comes back from JSON in whatever type the deserializer chose, so the rea
 
 | Key | Readable | Not readable |
 | --- | --- | --- |
-| `retryAfterSeconds` | A whole number that is not negative and fits a `TimeSpan`: any integral type, or a `decimal`, `double` or `float` without a fraction (a JSON `120` comes back as any of them) | A fraction, a negative value, NaN, an infinity, a value too large, a string, `null` |
+| `retryAfterSeconds` | A number of seconds that is not negative and fits a `TimeSpan`, with or without a fraction: any integral type, a `decimal`, `double` or `float` (a JSON `120` or `1.5` comes back as any of them) | A negative value, NaN, an infinity, a value too large, a string, `null` |
 | `retryAfterDate` | An *RFC 3339* text with an upper-case `T`, any fraction of a second, and `Z`, a numeric offset or no offset; an HTTP-date in the preferred format of *RFC 9110* (`Wed, 21 Oct 2026 07:28:00 GMT`); a `DateTimeOffset`; a `DateTime` | Any other text, a number, `null` |
 | `retryable` | A `bool` | Anything else, e.g., the text `"true"`, `1` or `null` |
 
+* Seconds are read to the tick: a part of a tick is rounded up, so the delay is never shorter than the value. A `double` or a `float` is read as the shortest decimal that gives it back, the number as it was written (`0.1`, not its binary value, which is a little more).
 * A date that names its offset (`Z`, `GMT`, a numeric offset, a `DateTimeOffset`, a `DateTime` of kind `Utc` or `Local`) is readable also when it has passed: the wait is over.
 * A date without an offset (`2026-10-21T07:28:00`, or a `DateTime` of kind `Unspecified`) is assumed to be UTC, and it is readable only while that instant is in the future. This is the only rule of the readers that needs a clock: pass a `TimeProvider` to set it.
 * A value that is not readable counts as absent: the other key of the hint may still be readable. No value makes a reader throw, because the values can come from another service.
@@ -98,6 +103,7 @@ A value comes back from JSON in whatever type the deserializer chose, so the rea
 | [RFC 9110, section 5.6.7](https://www.rfc-editor.org/rfc/rfc9110#section-5.6.7) | The HTTP-date of the header, e.g., `Wed, 21 Oct 2026 07:28:00 GMT`. |
 | [RFC 9110, section 15.6.4](https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4) and [section 15.5.14](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.14) | `503 Service Unavailable` and `413 Content Too Large`, which may carry the header to say how long the condition lasts. |
 | [RFC 6585, section 4](https://www.rfc-editor.org/rfc/rfc6585#section-4) | `429 Too Many Requests`, which may carry the header to say how long to wait. |
-| [RFC 3339, section 5.6](https://www.rfc-editor.org/rfc/rfc3339#section-5.6) | The date and time format of `retryAfterDate`. |
+| [RFC 3339, section 5.6](https://www.rfc-editor.org/rfc/rfc3339#section-5.6) | The date and time format of `retryAfterDate`, with its fraction of a second. |
+| [RFC 8259, section 6](https://www.rfc-editor.org/rfc/rfc8259#section-6) | JSON numbers: `120` and `120.0` are the same number, so a serializer may write the whole seconds of `retryAfterSeconds` either way. |
 | [RFC 9557, section 2](https://www.rfc-editor.org/rfc/rfc9557#section-2) | Why the offset is `+00:00`: it says that UTC is the reference, while `Z` says that the local offset is unknown. |
 | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) | Problem Details for HTTP APIs, which `Error` follows; its metadata, the retry hint included, are the extension members of a problem details object. |

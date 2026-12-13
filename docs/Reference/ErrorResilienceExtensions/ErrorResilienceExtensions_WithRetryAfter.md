@@ -17,7 +17,7 @@ The rules are those of [ErrorBuilderResilienceExtensions.WithRetryAfter](../Erro
 
 
 ## WithRetryAfter(Error, DateTimeOffset)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.2/src/Maple.Result.Extensions.Resilience.Abstractions/ErrorResilienceExtensions.cs#L181" target="_blank">ErrorResilienceExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/src/Maple.Result.Extensions.Resilience.Abstractions/ErrorResilienceExtensions.cs#L184" target="_blank">ErrorResilienceExtensions.cs</a>
 
 Returns a copy of the error that stores the earliest time to retry the operation; the rules are those of [ErrorBuilderResilienceExtensions.WithRetryAfter(ErrorBuilder, DateTimeOffset)](../ErrorBuilderResilienceExtensions/ErrorBuilderResilienceExtensions_WithRetryAfter.md#withretryaftererrorbuilder-datetimeoffset).
 
@@ -30,7 +30,7 @@ public static Error WithRetryAfter(this Error error, DateTimeOffset retryAt);
 The error.
 
 #### `retryAt` [DateTimeOffset](https://learn.microsoft.com/dotnet/api/system.datetimeoffset)
-The time; it may be in the past and have any offset. It is stored in UTC, rounded up to the next whole second.
+The time; it may be in the past and have any offset. It is stored in UTC, with its fraction of a second.
 
 ### Returns
 #### [Error](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error.md)
@@ -42,7 +42,7 @@ The `error` is `null`.
 
 
 ## WithRetryAfter(Error, TimeSpan, DateTimeOffset)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.2/src/Maple.Result.Extensions.Resilience.Abstractions/ErrorResilienceExtensions.cs#L200" target="_blank">ErrorResilienceExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/src/Maple.Result.Extensions.Resilience.Abstractions/ErrorResilienceExtensions.cs#L203" target="_blank">ErrorResilienceExtensions.cs</a>
 
 Returns a copy of the error that stores a delay that was received, with the time it was received; the rules are those of [ErrorBuilderResilienceExtensions.WithRetryAfter(ErrorBuilder, TimeSpan, DateTimeOffset)](../ErrorBuilderResilienceExtensions/ErrorBuilderResilienceExtensions_WithRetryAfter.md#withretryaftererrorbuilder-timespan-datetimeoffset).
 
@@ -55,7 +55,7 @@ public static Error WithRetryAfter(this Error error, TimeSpan delay, DateTimeOff
 The error.
 
 #### `delay` [TimeSpan](https://learn.microsoft.com/dotnet/api/system.timespan)
-The delay as it was received; zero or more. A fraction of a second is rounded up to the next whole second.
+The delay as it was received; zero or more. It is stored as given, with its fraction of a second.
 
 #### `receivedAt` [DateTimeOffset](https://learn.microsoft.com/dotnet/api/system.datetimeoffset)
 When the delay was received; it may be in the past and have any offset.
@@ -80,7 +80,7 @@ var error = Error.LimitExceeded(ResilienceErrorUris.RateLimited, ResilienceError
 
 
 ## WithRetryAfter(Error, TimeSpan)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.2/src/Maple.Result.Extensions.Resilience.Abstractions/ErrorResilienceExtensions.cs#L164" target="_blank">ErrorResilienceExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/src/Maple.Result.Extensions.Resilience.Abstractions/ErrorResilienceExtensions.cs#L167" target="_blank">ErrorResilienceExtensions.cs</a>
 
 Returns a copy of the error that stores the delay before the operation is retried; the rules are those of [ErrorBuilderResilienceExtensions.WithRetryAfter(ErrorBuilder, TimeSpan)](../ErrorBuilderResilienceExtensions/ErrorBuilderResilienceExtensions_WithRetryAfter.md#withretryaftererrorbuilder-timespan).
 
@@ -93,7 +93,7 @@ public static Error WithRetryAfter(this Error error, TimeSpan delay);
 The error.
 
 #### `delay` [TimeSpan](https://learn.microsoft.com/dotnet/api/system.timespan)
-The delay; zero or more. A fraction of a second is rounded up to the next whole second.
+The delay; zero or more. It is stored as given, with its fraction of a second.
 
 ### Returns
 #### [Error](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error.md)

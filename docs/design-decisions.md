@@ -21,7 +21,7 @@ The rules of the hint and of `IsRetryable` are plain functions of this package, 
 
 ## Storing the hint
 ### Two plain values, not one object
-The hint is stored as two scalars, `retryAfterSeconds` (a `long`) and `retryAfterDate` (a `string`), not as a `RetryAfter` in the metadata. Every serializer writes and reads a number and a string, also one that does not know this package; an object of a type of this package would need a converter in every service and client, and an orchestration serializes its errors. The reader turns the values into a `RetryAfter`. See [Metadata format](metadata-format.md#keys).
+The hint is stored as two scalars, `retryAfterSeconds` (a `decimal`) and `retryAfterDate` (a `string`), not as a `RetryAfter` in the metadata. Every serializer writes and reads a number and a string, also one that does not know this package; an object of a type of this package would need a converter in every service and client, and an orchestration serializes its errors. The reader turns the values into a `RetryAfter`. See [Metadata format](metadata-format.md#keys).
 
 ### A delay that was received keeps its moment
 A delay of `Retry-After` counts from the moment the response was received (*RFC 9110*, section 10.2.3). Stored alone, `retryAfterSeconds: 120` has lost that moment, and whoever reads it later (a second retry pipeline, an orchestrator, a service that passes the hint on) waits the full 120 seconds again. So `WithRetryAfter(delay, receivedAt)` stores the instant at which the wait ends next to the delay as it was given: no value is lost, and the time that is left is a subtraction. See [Which overload?](guides/retry-hint.md#which-overload)
@@ -31,6 +31,12 @@ A delay of `Retry-After` counts from the moment the response was received (*RFC 
 
 ### A plain delay gets no instant
 `WithRetryAfter(TimeSpan)` stores the seconds only, and a reader counts them from the moment it reads. An error of the application is often created once and reused (e.g., a static field): an instant calculated when it was created would pass, and the hint would soon say that the wait is over. Where a delay is received, use the overload with `receivedAt`.
+
+### The hint is stored as given, with its fraction of a second
+The writers round nothing: `retryAfterSeconds` keeps the fraction of a second of the delay, and `retryAfterDate` the fraction of the instant, both to the tick of a `TimeSpan`. Only `Retry-After` has whole seconds (`delay-seconds`, *RFC 9110*, section 10.2.3); a hint of a source that is more precise (`retry-after-ms` and `x-ms-retry-after-ms`, which exist because whole seconds are too coarse for a short wait, or a delay that a rate limiter computes) would lose it. Rounded up twice, once for the seconds and once for the date, a `retry-after-ms: 200` became a wait of more than a second. Whole seconds are needed only where a hint becomes a `Retry-After` header again, and `GetRemainingSeconds` rounds up there. See [`retryAfterSeconds`](metadata-format.md#retryafterseconds).
+
+### `retryAfterSeconds` is a `decimal`, not a `double`, and also for whole seconds
+A `decimal` holds every delay of a `TimeSpan` exactly, up to `TimeSpan.MaxValue` (922,337,203,685.4775807 seconds, 19 digits). A `double` has 15 to 17 significant digits, so it loses ticks of a long delay, and a value such as 0.1 is not exact. A `decimal` has no NaN and no infinity, and a serializer writes its digits as they are stored (`1.5`, and `120` for whole seconds). It is a `decimal` also for whole seconds, so that a direct read with `TryGetMetadata<decimal>` needs one type, not two. In JSON it is a number that may have a fraction: a client that declares the key as an integer fails on a fraction anyway, so whether a serializer writes `120` or `120.0` is left to it (*RFC 8259*, section 6).
 
 ### The date is written with `+00:00`, never `Z`
 `retryAfterDate` is UTC with a numeric offset, e.g., `2026-10-21T07:28:00+00:00`. By *RFC 9557*, section 2, `+00:00` says that UTC is the reference, while `Z` says that the local offset is unknown. Both are valid *RFC 3339*, and the readers accept both.
@@ -49,7 +55,10 @@ A writer of the hint replaces the hint: it stores its key or keys and removes th
 A reader never throws for a stored value, as the values can come from another service: a value of the wrong type or form counts as absent, and the other key of the hint may still be readable. Only a `null` argument throws.
 
 ### A number or a flag in a string is not read
-`"120"` is not a delay, and `"true"` is not a flag. The readers accept every type that a *JSON* deserializer may return for the value that the writer stores (a JSON `120` comes back as `int`, `long`, `decimal` or `double`), not text that another producer wrote with another meaning. See [Reading the values](metadata-format.md#reading-the-values).
+`"120"` is not a delay, and `"true"` is not a flag. The readers accept every type that a *JSON* deserializer may return for the value that the writer stores (a JSON `120` or `1.5` comes back as `int`, `long`, `decimal` or `double`), not text that another producer wrote with another meaning. See [Reading the values](metadata-format.md#reading-the-values).
+
+### Seconds are read to the tick, and a `double` as the number that was written
+A fraction of a second in `retryAfterSeconds` is read to the tick, and a part of a tick is rounded up, so the delay is never shorter than the value. A `double` or a `float` is read as the shortest decimal that gives it back: a JSON `0.1` that a deserializer returns as a `double` is a little more than 0.1 in binary, and read as that, it would be a tick longer than what the source wrote.
 
 ### Only the date forms of the standards are read
 A text of `retryAfterDate` is matched against two shapes before it is parsed, because `DateTimeOffset.TryParse` alone accepts the formats of a culture and other separators:

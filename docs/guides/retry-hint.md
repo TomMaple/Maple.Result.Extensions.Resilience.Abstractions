@@ -48,7 +48,7 @@ private static readonly Error Busy = Error.Unavailable(typeUri, "The service is 
     .WithRetryAfter(TimeSpan.FromSeconds(30));
 ```
 
-A fraction of a second is rounded up, so the hint is never earlier than asked. A negative delay throws an `ArgumentOutOfRangeException`, and the builder is unchanged.
+The hint is stored as given, with its fraction of a second, to the tick: a delay of a header in milliseconds (e.g., `retry-after-ms: 200`) or one that a rate limiter computed keeps its precision, and the date of `WithRetryAfter(delay, receivedAt)` is the exact end of the wait. Only `GetRemainingSeconds` rounds up, for a `Retry-After` header, which has whole seconds. A negative delay throws an `ArgumentOutOfRangeException`, and the builder is unchanged.
 
 ## Reading the hint
 `TryGetRetryAfter` on an `Error`, or `GetRetryAfter` on a `Result` or `Result<T>`, returns a [RetryAfter](../Reference/RetryAfter/RetryAfter.md):
@@ -86,7 +86,7 @@ See more: [RetryAfter](../Reference/RetryAfter/RetryAfter.md)
 
 ## What the readers accept
 A hint can come from another service, through JSON, so the readers accept more than the writers store:
-* Seconds are readable as a whole number that is not negative, of any integral type, or a `decimal`, `double` or `float` without a fraction: a JSON `120` comes back as any of them, depending on the deserializer. A fraction, a negative value or a string is not readable.
+* Seconds are readable as a number that is not negative, with or without a fraction, of any integral type, or a `decimal`, `double` or `float`: a JSON `120` or `1.5` comes back as any of them, depending on the deserializer. A part of a tick is rounded up. A negative value or a string is not readable.
 * A date is readable as *RFC 3339* text (`2026-10-21T07:28:00+00:00`, `2026-10-21T07:28:00.5Z`), an HTTP-date (`Wed, 21 Oct 2026 07:28:00 GMT`), a `DateTimeOffset` or a `DateTime`, also when it has passed. A date without an offset (`2026-10-21T07:28:00`, or a `DateTime` of kind `Unspecified`) is assumed to be UTC, and is readable only while it is in the future.
 * A key is found whatever its case (e.g., `RetryAfterSeconds` or `RETRYAFTERDATE` taken from a response body).
 * No stored value makes the readers throw. A value that is not readable counts as absent.

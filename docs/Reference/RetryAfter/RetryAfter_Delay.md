@@ -13,7 +13,7 @@ public TimeSpan? Delay { get; }
 ### Property Value
 [Nullable](https://learn.microsoft.com/dotnet/api/system.nullable-1)&lt;[TimeSpan](https://learn.microsoft.com/dotnet/api/system.timespan)&gt;
 
-The value of [RetryAfterSeconds](../ResilienceMetadataKeys.md), in whole seconds; `null` when that key is absent or not readable.
+The value of [RetryAfterSeconds](../ResilienceMetadataKeys.md), to the tick; `null` when that key is absent or not readable.
 
 ## Remarks
 It does not get shorter while time passes: use [GetRemaining(TimeProvider)](RetryAfter_GetRemaining.md) for the time that is left. When [RetryAt](RetryAfter_RetryAt.md) has a value too, the delay is what the source gave, and `RetryAt` says when the wait ends.
