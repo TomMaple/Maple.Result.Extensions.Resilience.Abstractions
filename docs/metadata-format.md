@@ -89,7 +89,7 @@ A value comes back from JSON in whatever type the deserializer chose, so the rea
 | `retryAfterDate` | An *RFC 3339* text with an upper-case `T`, any fraction of a second, and `Z`, a numeric offset or no offset; an HTTP-date in the preferred format of *RFC 9110* (`Wed, 21 Oct 2026 07:28:00 GMT`); a `DateTimeOffset`; a `DateTime` | Any other text, a number, `null` |
 | `retryable` | A `bool` | Anything else, e.g., the text `"true"`, `1` or `null` |
 
-* Seconds are read as a `double`, so the delay may differ from the value by a part of a millisecond, which does not matter for a delay.
+* Seconds of an integral type or a `decimal` are read exactly, to the tick. From a `double` or a `float`, the delay may differ from the value by a part of a millisecond, which does not matter for a delay.
 * A date that names its offset (`Z`, `GMT`, a numeric offset, a `DateTimeOffset`, a `DateTime` of kind `Utc` or `Local`) is readable also when it has passed: the wait is over.
 * A date without an offset (`2026-10-21T07:28:00`, or a `DateTime` of kind `Unspecified`) is assumed to be UTC, and it is readable only while that instant is in the future. This is the only rule of the readers that needs a clock: pass a `TimeProvider` to set it.
 * A value that is not readable counts as absent: the other key of the hint may still be readable. No value makes a reader throw, because the values can come from another service.

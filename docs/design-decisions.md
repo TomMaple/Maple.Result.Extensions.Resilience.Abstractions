@@ -57,8 +57,8 @@ A reader never throws for a stored value, as the values can come from another se
 ### A number or a flag in a string is not read
 `"120"` is not a delay, and `"true"` is not a flag. The readers accept every type that a *JSON* deserializer may return for the value that the writer stores (a JSON `120` or `1.5` comes back as `int`, `long`, `decimal` or `double`), not text that another producer wrote with another meaning. See [Reading the values](metadata-format.md#reading-the-values).
 
-### Seconds are read as a `double`
-Every number of `retryAfterSeconds` is converted to a `double` and read with `TimeSpan.FromSeconds`. The delay may differ from the stored value by a part of a millisecond (e.g., a JSON `0.1` is a little more than 0.1 in binary), which does not matter for a delay: reading the value and acting on it takes longer than that. Reading to the tick would need more code for no gain.
+### Seconds are read as a `decimal` where they can be, otherwise as a `double`
+A number of `retryAfterSeconds` of an integral type or a `decimal`, which includes every value that the writers store, is read exactly, to the tick: a `decimal` has no rounding errors, so `120` is 120 seconds and not a few microseconds less. A `double` or a `float` is read with `TimeSpan.FromSeconds`, and the delay may differ from it by a part of a millisecond (e.g., a JSON `0.1` is a little more than 0.1 in binary). That does not matter for a delay: reading the value and acting on it takes longer. Reading a `double` to the tick would need more code for no gain.
 
 ### Only the date forms of the standards are read
 A text of `retryAfterDate` is matched against two shapes before it is parsed, because `DateTimeOffset.TryParse` alone accepts the formats of a culture and other separators:
