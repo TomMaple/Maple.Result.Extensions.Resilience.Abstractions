@@ -15,16 +15,22 @@ namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit;
 
 public class ErrorResilienceExtensionsUnitTests
 {
-    private const string Title = "The service is unavailable.";
-    private static readonly ErrorUri TypeUri = ErrorUri.Tag("tag:example.com,2024:Test");
+    #region consts
 
-    // "Now" of every test that reads a date: the stored dates are 28 minutes later (07:28:00 UTC), unless a test says otherwise.
-    private static readonly DateTimeOffset Now = new(2026, 10, 21, 7, 0, 0, TimeSpan.Zero);
-    private static readonly DateTimeOffset InTwentyEightMinutes = new(2026, 10, 21, 7, 28, 0, TimeSpan.Zero);
-    private static readonly TimeProvider Clock = new FixedTimeProvider(Now);
+    private const string Title = "The service is unavailable.";
 
     /// <summary>How close a delay that is read from a <see cref="double" /> or a <see cref="float" /> is to the value.</summary>
     private static readonly TimeSpan DoublePrecision = TimeSpan.FromMilliseconds(1);
+
+    private static readonly DateTimeOffset InTwentyEightMinutes = new(2026, 10, 21, 7, 28, 0, TimeSpan.Zero);
+
+    // "Now" of every test that reads a date: the stored dates are 28 minutes later (07:28:00 UTC), unless a test says otherwise.
+    private static readonly DateTimeOffset Now = new(2026, 10, 21, 7, 0, 0, TimeSpan.Zero);
+
+    private static readonly TimeProvider Clock = new FixedTimeProvider(Now);
+    private static readonly ErrorUri TypeUri = ErrorUri.Tag("tag:example.com,2024:Test");
+
+    #endregion
 
     #region WithRetryAfter
 

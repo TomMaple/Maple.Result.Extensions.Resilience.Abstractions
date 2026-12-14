@@ -16,8 +16,13 @@ namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit;
 
 public class ErrorBuilderResilienceExtensionsUnitTests
 {
+    #region consts
+
     private const string Title = "The service is unavailable.";
+
     private static readonly ErrorUri TypeUri = ErrorUri.Tag("tag:example.com,2024:Test");
+
+    #endregion
 
     #region WithRetryAfter(TimeSpan)
 
