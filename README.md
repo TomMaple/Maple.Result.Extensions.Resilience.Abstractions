@@ -4,6 +4,7 @@
 [![GitHub last commit](https://img.shields.io/github/last-commit/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/main)](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/commits/main/)
 [![License: MIT](https://img.shields.io/github/license/TomMaple/Maple.Result.Extensions.Resilience.Abstractions)](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/badge)](https://scorecard.dev/viewer/?uri=github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18128/badge)](https://www.bestpractices.dev/projects/18128)
 
 # Maple.Result.Extensions.Resilience.Abstractions
 The contracts shared by the resilience packages of [Maple.Result](https://github.com/TomMaple/Maple.Result): the **retry hint** of an `Error` (how long to wait before the operation is retried), whether the error **may be retried** at all, and the types and titles of the **errors of a resilience pipeline**.
