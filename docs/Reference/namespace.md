@@ -8,17 +8,21 @@ using Maple.Results.Extensions.Resilience.Abstractions;
 ## Records
 | Name | Description |
 | ---- | ----------- |
+| [Retryable](Retryable/Retryable.md) | The explicit answer of an error to whether the operation may be retried, whatever its category and its retry hint say. |
 | [RetryAfter](RetryAfter/RetryAfter.md) | The retry hint of an error: how long to wait before the operation is retried, as the source gave it, and when the wait ends. |
 
 ## Classes
 | Name | Description |
 | ---- | ----------- |
-| [ErrorBuilderResilienceExtensions](ErrorBuilderResilienceExtensions/ErrorBuilderResilienceExtensions.md) | Extension methods of [ErrorBuilder](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorBuilder/ErrorBuilder.md) that store how an operation that failed can be retried, and whether it may be. |
-| [ErrorResilienceExtensions](ErrorResilienceExtensions/ErrorResilienceExtensions.md) | Extension methods of [Error](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error.md) that store and read how an operation that failed can be retried, and whether it may be. |
+| [ErrorResilienceExtensions](ErrorResilienceExtensions/ErrorResilienceExtensions.md) | Extension methods of [Error](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error.md) that tell whether the operation that failed may be retried. |
 | [OperationResultResilienceExtensions](OperationResultResilienceExtensions/OperationResultResilienceExtensions.md) | Extension methods of [IOperationResult](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/IOperationResult/IOperationResult.md) (`Result` and `Result<T>`) that read how a failed operation can be retried. |
 | [ResilienceErrorTitles](ResilienceErrorTitles.md) | The titles of the errors that a resilience pipeline creates when it rejects an operation. |
 | [ResilienceErrorUris](ResilienceErrorUris.md) | The type URIs of the errors that a resilience pipeline creates when it rejects an operation: *URI Tags* (*RFC 4151*). |
-| [ResilienceMetadataKeys](ResilienceMetadataKeys.md) | The keys of the [Metadata](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_Metadata.md) entries that describe how an operation that failed can be retried. |
+
+## Interfaces
+| Name | Description |
+| ---- | ----------- |
+| [IRetryability](IRetryability/IRetryability.md) | An extension item of an [Error](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error.md) that says whether the operation that failed may be retried. |
 
 ## Enums
 | Name | Description |
@@ -26,7 +30,7 @@ using Maple.Results.Extensions.Resilience.Abstractions;
 | [RetryAfterKind](RetryAfterKind.md) | The form in which the source gave a retry hint. |
 
 ## See Also
-* [Metadata format](../metadata-format.md)
+* [Format of the extension items](../metadata-format.md)
 * [Retry hint](../guides/retry-hint.md)
 * [Is the error retryable?](../guides/retryable.md)
 * [Errors of a resilience pipeline](../guides/pipeline-errors.md)

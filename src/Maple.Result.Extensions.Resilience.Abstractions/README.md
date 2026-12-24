@@ -3,9 +3,9 @@ The contracts shared by the resilience packages of [Maple.Result](https://www.nu
 
 **Pre-release of 3.0**, for `Maple.Result` 3.0: the API may still change before 3.0.0.
 
-* One format for the hint in the metadata of an `Error`, which every package writes and reads the same way, also a client that is not written in .NET.
+* One format for the hint, an extension item of an `Error`, which every package writes and reads the same way, also a client that is not written in .NET.
 * A hint that keeps its meaning: a delay counts from the moment it was received (RFC 9110), so a service that reads the error later waits the time that is really left.
-* One answer to “may I retry?”, from an explicit flag, the hint or the category.
+* One answer to “may I retry?”, from what the error says explicitly, its hint or its category.
 * No dependencies but `Maple.Result`: no Polly, no `Microsoft.Extensions.*`.
 * Native AOT and trimming compatible.
 
@@ -20,11 +20,11 @@ using Maple.Results.Extensions.Resilience.Abstractions;
 ```
 
 ## Quick start
-Store the hint on an error: a delay that was received, with the time it was received:
+Add the hint to an error: a delay that was received, with the time it was received:
 ```csharp
 // 429 Too Many Requests, Retry-After: 120
 var error = Error.LimitExceeded(typeUri, "The rate limit was exceeded.")
-    .WithRetryAfter(TimeSpan.FromSeconds(120), receivedAt: timeProvider.GetUtcNow());
+    .With(new RetryAfter(TimeSpan.FromSeconds(120), receivedAt: timeProvider.GetUtcNow()));
 ```
 
 Read it back from the error, or from a failed `Result` or `Result<T>`:
@@ -44,10 +44,10 @@ if (result.GetRetryAfter() is { } retryAfter)
 ```
 
 ## Documentation
-* [Retry hint](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/guides/retry-hint.md) — storing and reading how long to wait before the operation is retried
-* [Is the error retryable?](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/guides/retryable.md) — the rules of `IsRetryable`, and the `retryable` flag
+* [Retry hint](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/guides/retry-hint.md) — adding and reading how long to wait before the operation is retried
+* [Is the error retryable?](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/guides/retryable.md) — the rules of `IsRetryable`, the explicit answer, and items of your application
 * [Errors of a resilience pipeline](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/guides/pipeline-errors.md) — the types and titles of a timeout, an open circuit and a rate limiter
-* [Metadata format](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/metadata-format.md) — the keys `retryAfterSeconds`, `retryAfterDate` and `retryable`, their types and formats
+* [Format of the extension items](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/metadata-format.md) — the members `retryAfter` and `retryable` of a response, and the form of their values
 * [Design decisions](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/design-decisions.md) — what the package leaves out on purpose, and why
 * [API reference](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/namespace.md)
 * [Release notes](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/releases)
@@ -55,7 +55,7 @@ if (result.GetRetryAfter() is { } retryAfter)
 ## Related packages
 * [Maple.Result](https://www.nuget.org/packages/Maple.Result) — the *Result* pattern for .NET, which this package extends.
 * [Maple.Result.Extensions.Resilience](https://github.com/TomMaple/Maple.Result.Extensions.Resilience) — helpers for the retry pipeline of an application, with Polly behind them (coming soon).
-* [Maple.Result.Extensions.HttpClient](https://www.nuget.org/packages/Maple.Result.Extensions.HttpClient) — maps an `HttpClient` response to a *Result*; its version for 3.0 stores the `Retry-After` header of a response as the hint.
+* [Maple.Result.Extensions.HttpClient](https://www.nuget.org/packages/Maple.Result.Extensions.HttpClient) — maps an `HttpClient` response to a *Result*; its version for 3.0 adds the `Retry-After` header of a response as the hint.
 * [Maple.Result.Extensions.AspNetCore](https://www.nuget.org/packages/Maple.Result.Extensions.AspNetCore), [Maple.Result.Extensions.MinimalApi](https://www.nuget.org/packages/Maple.Result.Extensions.MinimalApi), [Maple.Result.Extensions.Functions.Worker](https://www.nuget.org/packages/Maple.Result.Extensions.Functions.Worker) — map a *Result* to an HTTP response; their versions for 3.0 write the hint as the `Retry-After` header.
 
 ## License
