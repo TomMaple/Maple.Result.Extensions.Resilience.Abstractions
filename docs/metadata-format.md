@@ -1,100 +1,107 @@
-# Metadata Format
+# Format of the Extension Items
 
-How an `Error` carries its retry hint and its `retryable` flag: the keys of its metadata, the types and formats of their values, and what the readers accept. Every package that writes or reads these keys follows this format, so a hint written by one service is read the same way by another, also by a client that is not written in .NET.
-
-The keys are available as constants in [ResilienceMetadataKeys](Reference/ResilienceMetadataKeys.md).
+How the two items of this package are written: the retry hint of an `Error` ([RetryAfter](Reference/RetryAfter/RetryAfter.md)) and the explicit answer to whether the operation may be retried ([Retryable](Reference/Retryable/Retryable.md)). Every package that writes or reads them follows this format, so a hint written by one service is read the same way by another, also by a client that is not written in .NET.
 
 ## Contents
 * [Example](#example)
-* [Keys](#keys)
-* [`retryAfterSeconds`](#retryafterseconds)
-* [`retryAfterDate`](#retryafterdate)
+* [Members](#members)
+* [`retryAfter`](#retryafter)
 * [`retryable`](#retryable)
-* [Both keys of the hint](#both-keys-of-the-hint)
-* [Case of the keys](#case-of-the-keys)
+* [Between .NET processes](#between-net-processes)
 * [Reading the values](#reading-the-values)
 * [Standards](#standards)
 
 ## Example
 A rate limiter answered `429 Too Many Requests` with `Retry-After: 120` at 07:26:00 UTC:
 ```csharp
+var receivedAt = new DateTimeOffset(2026, 10, 21, 7, 26, 0, TimeSpan.Zero);
+
 var error = ErrorBuilder.LimitExceeded(ResilienceErrorUris.RateLimited, ResilienceErrorTitles.RateLimited)
-    .WithRetryAfter(TimeSpan.FromSeconds(120), receivedAt: new DateTimeOffset(2026, 10, 21, 7, 26, 0, TimeSpan.Zero))
+    .Set(new RetryAfter(TimeSpan.FromSeconds(120), receivedAt))
     .Build();
 ```
 
-The metadata are written as the extension members of a problem details object (*RFC 9457*; see [Problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#metadata-extension-members) of the core):
+The item is written as an extension member of a problem details object (*RFC 9457*; see [Extension items](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#extension-items-extension-members) in the problem details format of the core):
 ```json
 {
   "type": "tag:mapledev.engineer,2026-03-03:errors:result/resilience/rate-limited",
   "title": "The rate limit was exceeded.",
   "status": 429,
-  "retryAfterSeconds": 120,
-  "retryAfterDate": "2026-10-21T07:28:00+00:00"
+  "retryAfter": {
+    "seconds": 120,
+    "at": "2026-10-21T07:28:00+00:00"
+  }
 }
 ```
 
 A service that reads this response later, e.g., at 07:27:30, waits the 30 seconds that are left, not 120 seconds again.
 
-## Keys
-| Key | Type | Value | Written by |
+## Members
+| Item | Suggested name | Value |
+| --- | --- | --- |
+| `RetryAfter` | `retryAfter` | An object with `seconds`, `at` or both |
+| `Retryable` | `retryable` | `true` or `false` |
+
+The names of the members and the form of the values are a contract, so they never change; a new member of the object is an addition, and a reader ignores one that it does not know. The package that writes a response may put a value under another name, and documents it then.
+
+## `retryAfter`
+An object with one of these members, or both:
+
+| Member | JSON | Value | Written for |
 | --- | --- | --- | --- |
-| `retryAfterSeconds` | `decimal` (JSON number, may have a fraction) | The delay as the source gave it, in seconds with their fraction, from 0 to 922,337,203,685.4775807 | `WithRetryAfter(delay)`, `WithRetryAfter(delay, receivedAt)` |
-| `retryAfterDate` | `string` | When the wait ends: a UTC date and time with its fraction of a second, `yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz` | `WithRetryAfter(retryAt)`, `WithRetryAfter(delay, receivedAt)` |
-| `retryable` | `bool` (JSON `true` or `false`) | Whether the operation may be retried, whatever the category and the hint say | `WithRetryable(retryable)` |
+| `seconds` | number, may have a fraction | The delay as the source gave it, from `0` to `922337203685.4775807` (`TimeSpan.MaxValue` in seconds) | `new RetryAfter(delay)`, `new RetryAfter(delay, receivedAt)` |
+| `at` | string | When the wait ends: a UTC date and time, `yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz` | `new RetryAfter(retryAt)`, `new RetryAfter(delay, receivedAt)` |
 
-The keys, the types and the formats are a contract, so they never change. A writer stores the key in the spelling of the table.
+A member without a value is left out; it is never written as `null`. When both are there, `at` says when the wait ends, and `seconds` says what the source gave.
 
-## `retryAfterSeconds`
-The delay before the operation is retried, as the source gave it (e.g., `Retry-After: 120` or `retry-after-ms: 1500`), as a `decimal`:
-* the seconds with their fraction, to the tick of a `TimeSpan` (100 ns), as given: 1.5 seconds are stored as `1.5`, and whole seconds as a whole number, e.g., `120`;
-* from `0` to `922337203685.4775807`, `TimeSpan.MaxValue` in seconds.
+### `seconds`
+* The seconds have their fraction, to the tick of a `TimeSpan` (100 ns), as given: 1.5 seconds are written as `1.5`, and whole seconds as a whole number, e.g., `120`. A client reads the value as a number, not as an integer.
+* A serializer may write a whole number with a fraction of zeros (`120.0`): both are the same JSON number (*RFC 8259*, section 6), and both are read.
+* A delay counts from the moment it was received (*RFC 9110*, section 10.2.3). Alone, it says nothing about that moment, so a reader counts it from the moment it reads: this is right for an error that is created once and reused (e.g., a static field), and wrong for a delay that was received, which also has `at`.
 
-In JSON the value is a number that may have a fraction: a client reads it as a number, not as an integer. A serializer may write a whole number with a fraction of zeros (*Newtonsoft.Json* writes `120.0`, *System.Text.Json* `120`): both are the same JSON number (*RFC 8259*, section 6), and the readers of this package read both.
+Only the `Retry-After` header has whole seconds; where a hint becomes that header again, `GetRemainingSeconds` rounds the time that is left up to whole seconds.
 
-Only `Retry-After` has whole seconds; where a hint becomes that header again, `GetRemainingSeconds` rounds the time that is left up to whole seconds.
-
-A delay counts from the moment it was received (*RFC 9110*, section 10.2.3). Alone, it says nothing about that moment, so a reader counts it from the moment it reads: this is right for an error that is created once and reused (e.g., a static field), and wrong for a delay that was received, which also stores the date.
-
-## `retryAfterDate`
-When the wait ends, as a `string` in the format `yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz` (invariant culture), e.g., `2026-10-21T07:28:00+00:00` or `2026-10-21T07:28:01.5+00:00`:
+### `at`
+E.g., `2026-10-21T07:28:00+00:00` or `2026-10-21T07:28:01.5+00:00`:
 * the time is in UTC, to the tick, as given: the fraction of a second is written only when there is one, without its trailing zeros (up to seven digits);
 * the offset is always `+00:00`, never `Z`: by *RFC 9557*, section 2, `+00:00` says that UTC is the reference, while `Z` says that the local offset is unknown;
 * it is an *RFC 3339* date and time (section 5.6), which any JSON client can parse;
 * it may be in the past: the wait is over.
 
+When the end of the wait would be beyond `DateTimeOffset.MaxValue`, only `seconds` is written.
+
 ## `retryable`
-The explicit answer whether the operation may be retried, as a `bool`. It is the first rule of `IsRetryable` (see [Is the error retryable?](guides/retryable.md)): `true` makes any error retryable, and `false` forbids a retry, also with a retry hint. A value that is not a `bool` (e.g., the text `"true"`) counts as absent.
+The explicit answer to whether the operation may be retried. `false` forbids a retry, also with a retry hint; `true` makes the error retryable, unless another item says no (see [Is the error retryable?](guides/retryable.md#the-rules)).
 
-## Both keys of the hint
-An error carries one key of the hint or both:
+## Between .NET processes
+A serializer of the family writes an item with the full name of its type and its text, which is the JSON of the same value without white space:
 
-| Written with | `retryAfterSeconds` | `retryAfterDate` |
-| --- | --- | --- |
-| `WithRetryAfter(delay, receivedAt)`: a delay was **received** | the delay | `receivedAt` + the delay |
-| `WithRetryAfter(retryAt)`: a date | absent | the date |
-| `WithRetryAfter(delay)`: a delay whose start is not known | the delay | absent |
+| Type | Text, e.g. |
+| --- | --- |
+| `Maple.Results.Extensions.Resilience.Abstractions.RetryAfter` | `{"seconds":120,"at":"2026-10-21T07:28:00+00:00"}` |
+| `Maple.Results.Extensions.Resilience.Abstractions.Retryable` | `false` |
 
-When both are present, the date says when the wait ends, and the seconds say what the source gave. Every writer of the hint replaces both keys: it stores its key or keys and removes the other one. When the date of `WithRetryAfter(delay, receivedAt)` would be beyond `DateTimeOffset.MaxValue`, only the seconds are stored.
-
-## Case of the keys
-The readers find a key whatever its case (e.g., `RetryAfterSeconds` or `RETRYABLE` taken from a response body), as every lookup of `Maple.Result` does, and a writer replaces an entry whatever the case of its key. An error never holds two spellings of one key (see [Problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#metadata-extension-members) of the core).
+The names of the types are a contract too. The two items are found by them without being registered.
 
 ## Reading the values
-A value comes back from JSON in whatever type the deserializer chose, so the readers accept more than the writers store:
+The formats are the same in both places. They differ in what happens to a value that is not valid:
+* **The text of another .NET process** is read all or nothing (`TryRead`): one part that is not valid makes the item unreadable. The item then counts as absent, and it stays in the error as it was.
+* **A member of a response**, which any service can have written, keeps its valid part (`TryReadValue`): `{"seconds": 120, "at": "2026-10-21T07:28:00"}` is 120 seconds without a date. Without a valid part, there is no hint.
 
-| Key | Readable | Not readable |
+| Value | Read | Not read |
 | --- | --- | --- |
-| `retryAfterSeconds` | A number of seconds that is not negative and fits a `TimeSpan`, with or without a fraction: any integral type, a `decimal`, `double` or `float` (a JSON `120` or `1.5` comes back as any of them) | A negative value, NaN, an infinity, a value too large, a string, `null` |
-| `retryAfterDate` | An *RFC 3339* text with an upper-case `T`, any fraction of a second, and `Z`, a numeric offset or no offset; an HTTP-date in the preferred format of *RFC 9110* (`Wed, 21 Oct 2026 07:28:00 GMT`); a `DateTimeOffset`; a `DateTime` | Any other text, a number, `null` |
-| `retryable` | A `bool` | Anything else, e.g., the text `"true"`, `1` or `null` |
+| `seconds` | A number that is not negative and fits a `TimeSpan`, with or without a fraction | A negative number, one that is too large, a string (`"120"`) |
+| `at` | An *RFC 3339* text with an upper-case `T`, any fraction of a second, and `Z` or a numeric offset, also when it has passed | A date without an offset, an HTTP-date, a number, any other text |
+| `retryable` | `true` or `false` | Anything else, e.g., the text `"true"`, `1` or `null` |
 
-* Seconds of an integral type or a `decimal` are read exactly, to the tick. From a `double` or a `float`, the delay may differ from the value by a part of a millisecond, which does not matter for a delay.
-* A date that names its offset (`Z`, `GMT`, a numeric offset, a `DateTimeOffset`, a `DateTime` of kind `Utc` or `Local`) is readable also when it has passed: the wait is over.
-* A date without an offset (`2026-10-21T07:28:00`, or a `DateTime` of kind `Unspecified`) is assumed to be UTC, and it is readable only while that instant is in the future. This is the only rule of the readers that needs a clock: pass a `TimeProvider` to set it.
-* A value that is not readable counts as absent: the other key of the hint may still be readable. No value makes a reader throw, because the values can come from another service.
+* The names `retryAfter` and `retryable` are found whatever their case in a response (e.g., `RetryAfter`), as the core reads every member. The names `seconds` and `at` are written exactly so.
+* `null` for `seconds` or `at` counts as missing.
+* A member of the object with another name is ignored, whatever it holds.
+* A number alone (`"retryAfter": 120`) is not read, as its unit is not known.
+* A text that is not valid Unicode (e.g., the escape of a lone surrogate, `\ud800`) is a value that is not valid.
+* When a reader hands over .NET values instead of JSON, any numeric type is read. From a `double` or a `float`, the delay may differ from the value by a part of a millisecond, which does not matter for a delay.
 
-`Error.TryGetMetadata<T>` of the core does not convert a value: to read a key directly, use the type of the [Keys](#keys) table. [TryGetRetryAfter](Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_TryGetRetryAfter.md) reads both keys of the hint with the rules above.
+No value makes the reading throw, because it can come from another service.
 
 ## Standards
 | Standard | What it defines here |
@@ -103,7 +110,7 @@ A value comes back from JSON in whatever type the deserializer chose, so the rea
 | [RFC 9110, section 5.6.7](https://www.rfc-editor.org/rfc/rfc9110#section-5.6.7) | The HTTP-date of the header, e.g., `Wed, 21 Oct 2026 07:28:00 GMT`. |
 | [RFC 9110, section 15.6.4](https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4) and [section 15.5.14](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.14) | `503 Service Unavailable` and `413 Content Too Large`, which may carry the header to say how long the condition lasts. |
 | [RFC 6585, section 4](https://www.rfc-editor.org/rfc/rfc6585#section-4) | `429 Too Many Requests`, which may carry the header to say how long to wait. |
-| [RFC 3339, section 5.6](https://www.rfc-editor.org/rfc/rfc3339#section-5.6) | The date and time format of `retryAfterDate`, with its fraction of a second. |
-| [RFC 8259, section 6](https://www.rfc-editor.org/rfc/rfc8259#section-6) | JSON numbers: `120` and `120.0` are the same number, so a serializer may write the whole seconds of `retryAfterSeconds` either way. |
+| [RFC 3339, section 5.6](https://www.rfc-editor.org/rfc/rfc3339#section-5.6) | The date and time format of `at`, with its fraction of a second. |
+| [RFC 8259, section 6](https://www.rfc-editor.org/rfc/rfc8259#section-6) | JSON numbers: `120` and `120.0` are the same number, so a serializer may write whole `seconds` either way. |
 | [RFC 9557, section 2](https://www.rfc-editor.org/rfc/rfc9557#section-2) | Why the offset is `+00:00`: it says that UTC is the reference, while `Z` says that the local offset is unknown. |
-| [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) | Problem Details for HTTP APIs, which `Error` follows; its metadata, the retry hint included, are the extension members of a problem details object. |
+| [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) | Problem Details for HTTP APIs, which `Error` follows; the public items of an error, the retry hint included, are extension members of a problem details object. |

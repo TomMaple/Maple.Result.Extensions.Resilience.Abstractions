@@ -9,6 +9,7 @@
  */
 
 using Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit.TestingInfrastructure.Fakes;
+using Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit.TestingInfrastructure.Helpers;
 using System;
 
 namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit;
@@ -32,7 +33,7 @@ public class OperationResultResilienceExtensionsUnitTests
         IOperationResult result = Result.Success();
 
         // Act
-        var retryAfter = result.GetRetryAfter(Clock);
+        var retryAfter = result.GetRetryAfter();
 
         // Assert
         retryAfter.ShouldBeNull();
@@ -45,7 +46,7 @@ public class OperationResultResilienceExtensionsUnitTests
         IOperationResult result = Result.FromValue(42);
 
         // Act
-        var retryAfter = result.GetRetryAfter(Clock);
+        var retryAfter = result.GetRetryAfter();
 
         // Assert
         retryAfter.ShouldBeNull();
@@ -58,7 +59,7 @@ public class OperationResultResilienceExtensionsUnitTests
         IOperationResult result = Result.FromError(CreateError());
 
         // Act
-        var retryAfter = result.GetRetryAfter(Clock);
+        var retryAfter = result.GetRetryAfter();
 
         // Assert
         retryAfter.ShouldBeNull();
@@ -69,12 +70,14 @@ public class OperationResultResilienceExtensionsUnitTests
     {
         // Arrange
         var error = CreateError()
-            .WithMetadata(ResilienceMetadataKeys.RetryAfterSeconds, "120");
+            .ToBuilder()
+            .SetRawMember("retryAfter", JsonHelper.ToElement("120"))
+            .Build();
 
         IOperationResult result = Result.FromError(error);
 
         // Act
-        var retryAfter = result.GetRetryAfter(Clock);
+        var retryAfter = result.GetRetryAfter();
 
         // Assert
         retryAfter.ShouldBeNull();
@@ -85,12 +88,12 @@ public class OperationResultResilienceExtensionsUnitTests
     {
         // Arrange
         var error = CreateError()
-            .WithRetryAfter(TimeSpan.FromSeconds(120));
+            .With(new RetryAfter(TimeSpan.FromSeconds(120)));
 
         IOperationResult result = Result<string>.FromError(error);
 
         // Act
-        var retryAfter = result.GetRetryAfter(Clock);
+        var retryAfter = result.GetRetryAfter();
 
         // Assert
         retryAfter.ShouldNotBeNull();
@@ -104,12 +107,12 @@ public class OperationResultResilienceExtensionsUnitTests
     {
         // Arrange
         var error = CreateError()
-            .WithRetryAfter(new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Zero));
+            .With(new RetryAfter(new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Zero)));
 
         IOperationResult result = Result.FromError(error);
 
         // Act
-        var retryAfter = result.GetRetryAfter(Clock);
+        var retryAfter = result.GetRetryAfter();
 
         // Assert
         retryAfter.ShouldNotBeNull();
@@ -123,12 +126,12 @@ public class OperationResultResilienceExtensionsUnitTests
     {
         // Arrange (a delay of 30 s, received 20 s ago)
         var error = CreateError()
-            .WithRetryAfter(TimeSpan.FromSeconds(30), Now.AddSeconds(-20));
+            .With(new RetryAfter(TimeSpan.FromSeconds(30), Now.AddSeconds(-20)));
 
         IOperationResult result = Result.FromError(error);
 
         // Act
-        var retryAfter = result.GetRetryAfter(Clock);
+        var retryAfter = result.GetRetryAfter();
 
         // Assert
         retryAfter.ShouldNotBeNull();
@@ -138,30 +141,13 @@ public class OperationResultResilienceExtensionsUnitTests
     }
 
     [Fact]
-    public void GetRetryAfter_FutureDateWithoutOffsetAndNoTimeProvider_UsesSystemClock()
-    {
-        // Arrange
-        var inOneHour = DateTime.UtcNow.AddHours(1).ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
-        var error = CreateError()
-            .WithMetadata(ResilienceMetadataKeys.RetryAfterDate, inOneHour);
-
-        IOperationResult result = Result.FromError(error);
-
-        // Act
-        var retryAfter = result.GetRetryAfter();
-
-        // Assert
-        retryAfter.ShouldNotBeNull();
-    }
-
-    [Fact]
     public void GetRetryAfter_NullResult_ThrowsArgumentNullException()
     {
         // Arrange
         IOperationResult result = null!;
 
         // Act
-        var exception = Record.Exception(() => result.GetRetryAfter(Clock));
+        var exception = Record.Exception(() => result.GetRetryAfter());
 
         // Assert
         exception.ShouldBeOfType<ArgumentNullException>().ParamName.ShouldBe("result");
@@ -174,7 +160,7 @@ public class OperationResultResilienceExtensionsUnitTests
         IOperationResult result = Result.Success();
 
         // Act
-        var isRetryable = result.IsRetryableError(Clock);
+        var isRetryable = result.IsRetryableError();
 
         // Assert
         isRetryable.ShouldBeFalse();
@@ -187,7 +173,7 @@ public class OperationResultResilienceExtensionsUnitTests
         IOperationResult result = Result.FromValue(42);
 
         // Act
-        var isRetryable = result.IsRetryableError(Clock);
+        var isRetryable = result.IsRetryableError();
 
         // Assert
         isRetryable.ShouldBeFalse();
@@ -200,45 +186,26 @@ public class OperationResultResilienceExtensionsUnitTests
         IOperationResult result = Result<string>.FromError(CreateError());
 
         // Act
-        var isRetryable = result.IsRetryableError(Clock);
+        var isRetryable = result.IsRetryableError();
 
         // Assert
         isRetryable.ShouldBeTrue();
     }
 
     [Fact]
-    public void IsRetryableError_FailedResultWithFlagFalse_ReturnsFalse()
+    public void IsRetryableError_FailedResultWithRetryableFalse_ReturnsFalse()
     {
         // Arrange
         var error = CreateError()
-            .WithRetryable(false);
+            .With(new Retryable(false));
 
         IOperationResult result = Result.FromError(error);
 
         // Act
-        var isRetryable = result.IsRetryableError(Clock);
+        var isRetryable = result.IsRetryableError();
 
         // Assert
         isRetryable.ShouldBeFalse();
-    }
-
-    [Theory]
-    [InlineData(1999, true)]
-    [InlineData(2026, false)]
-    public void IsRetryableError_DateWithoutOffset_PassesTimeProvider(int year, bool expected)
-    {
-        // Arrange (a Validation error is retryable here only by its hint)
-        var error = Error.Validation(TypeUri, Title)
-            .WithMetadata(ResilienceMetadataKeys.RetryAfterDate, "2000-01-01T00:00:00");
-
-        IOperationResult result = Result.FromError(error);
-        var clock = new FixedTimeProvider(new DateTimeOffset(year, 6, 1, 0, 0, 0, TimeSpan.Zero));
-
-        // Act
-        var isRetryable = result.IsRetryableError(clock);
-
-        // Assert
-        isRetryable.ShouldBe(expected);
     }
 
     [Fact]
@@ -248,7 +215,7 @@ public class OperationResultResilienceExtensionsUnitTests
         IOperationResult result = null!;
 
         // Act
-        var exception = Record.Exception(() => result.IsRetryableError(Clock));
+        var exception = Record.Exception(() => result.IsRetryableError());
 
         // Assert
         exception.ShouldBeOfType<ArgumentNullException>().ParamName.ShouldBe("result");

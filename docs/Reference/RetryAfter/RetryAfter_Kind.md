@@ -16,7 +16,7 @@ public RetryAfterKind Kind { get; }
 `Delay` or `Date`.
 
 ## Remarks
-It is calculated from [Delay](RetryAfter_Delay.md), so it cannot disagree with the values. A hint stored with a delay and the time it was received has both values, and its kind is `Delay`.
+It is calculated from [Delay](RetryAfter_Delay.md), so it cannot disagree with the values. A hint created with a delay and the time it was received has both values, and its kind is `Delay`.
 
 ## See Also
 * [RetryAfter](RetryAfter.md)

@@ -27,26 +27,16 @@ public static class OperationResultResilienceExtensions
         /// <summary>
         ///     Returns the retry hint of a failed result.
         /// </summary>
-        /// <param name="timeProvider">
-        ///     The clock for a date without an offset, which is readable only while it is in the future (<see cref="TimeProvider.GetUtcNow" />);
-        ///     <see langword="null" /> means <see cref="TimeProvider.System" />.
-        /// </param>
-        /// <returns>
-        ///     The hint; <see langword="null" /> for a successful result, and for a failed one without a readable hint. The time that is left is
-        ///     <see cref="RetryAfter.GetRemaining" />.
-        /// </returns>
-        /// <remarks>
-        ///     The hint is read as <see cref="ErrorResilienceExtensions.TryGetRetryAfter" /> reads it.
-        /// </remarks>
+        /// <returns>The hint; <see langword="null" /> for a successful result, and for a failed one without a readable hint.</returns>
         /// <exception cref="ArgumentNullException">If the <paramref name="result" /> is <see langword="null" />.</exception>
-        public RetryAfter? GetRetryAfter(TimeProvider? timeProvider = null)
+        public RetryAfter? GetRetryAfter()
         {
             ArgumentNullException.ThrowIfNull(result);
 
             if (!result.TryGetError(out var error))
                 return null;
 
-            return error.TryGetRetryAfter(out var retryAfter, timeProvider)
+            return error.TryGet<RetryAfter>(out var retryAfter)
                 ? retryAfter
                 : null;
         }
@@ -54,22 +44,16 @@ public static class OperationResultResilienceExtensions
         /// <summary>
         ///     Tells whether the result failed with an error that may be retried.
         /// </summary>
-        /// <param name="timeProvider">
-        ///     The clock for a retry hint with a date without an offset, which is readable only while it is in the future;
-        ///     <see langword="null" /> means <see cref="TimeProvider.System" />.
-        /// </param>
         /// <returns>
         ///     <see langword="false" /> for a successful result; otherwise <see cref="ErrorResilienceExtensions.IsRetryable" /> of its error.
         /// </returns>
-        /// <remarks>
-        ///     The answer describes the error. Whether the operation is safe to repeat (idempotent, RFC 9110, section 9.2.2) is for the caller to know.
-        /// </remarks>
         /// <exception cref="ArgumentNullException">If the <paramref name="result" /> is <see langword="null" />.</exception>
-        public bool IsRetryableError(TimeProvider? timeProvider = null)
+        public bool IsRetryableError()
         {
             ArgumentNullException.ThrowIfNull(result);
 
-            return result.TryGetError(out var error) && error.IsRetryable(timeProvider);
+            return result.TryGetError(out var error)
+                && error.IsRetryable();
         }
     }
 }
