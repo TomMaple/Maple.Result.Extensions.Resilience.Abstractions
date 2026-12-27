@@ -90,7 +90,10 @@ public sealed record Retryable(bool IsRetryable) : IPublicErrorExtension<Retryab
     /// <param name="item">
     ///     The item, or <see langword="null" /> if the <paramref name="value" /> is anything else, e.g., the text <c>"true"</c>.
     /// </param>
-    /// <returns><see langword="true" /> if the item was read; otherwise, <see langword="false" />. This method never throws.</returns>
+    /// <returns><see langword="true" /> if the item was read; otherwise, <see langword="false" />.</returns>
+    /// <exception cref="System.ObjectDisposedException">
+    ///     If the <paramref name="value" /> is an element of a <see cref="JsonDocument" /> that was disposed. No other value makes this method throw.
+    /// </exception>
     public static bool TryReadValue(object? value, [NotNullWhen(true)] out Retryable? item)
     {
         item = value switch

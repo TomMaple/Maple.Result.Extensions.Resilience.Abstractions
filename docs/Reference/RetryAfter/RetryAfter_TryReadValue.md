@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.Resilience.Abstractions](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.Resilience.Abstractions.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/src/Maple.Result.Extensions.Resilience.Abstractions/RetryAfter.cs#L262" target="_blank">RetryAfter.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/src/Maple.Result.Extensions.Resilience.Abstractions/RetryAfter.cs#L264" target="_blank">RetryAfter.cs</a>
 
 Reads an item from the value that [GetValue()](RetryAfter_GetValue.md) returned, e.g., the member `retryAfter` of a response.
 
@@ -20,7 +20,11 @@ When this method returns, the item; `null` if neither value was read.
 ### Returns
 [Boolean](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-`true` if at least one of the values was read; otherwise, `false`. No value makes this method throw.
+`true` if at least one of the values was read; otherwise, `false`.
+
+### Exceptions
+#### [ObjectDisposedException](https://learn.microsoft.com/dotnet/api/system.objectdisposedexception)
+The `value` is or holds an element of a [JsonDocument](https://learn.microsoft.com/dotnet/api/system.text.json.jsondocument) that was disposed, which is a mistake of the calling code. No other value makes this method throw.
 
 ## Remarks
 It is the method of [IPublicErrorExtension&lt;TSelf&gt;](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/IPublicErrorExtensionT/IPublicErrorExtensionT.md) that [Error.TryGet&lt;T&gt;(T)](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_TryGet.md) calls for an error that was read from a response and whose [RawMembers](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorExtensionCollection/ErrorExtensionCollection_RawMembers.md) have a member `retryAfter`.
@@ -35,8 +39,6 @@ The response of another service is not trusted to follow the format: a value tha
 * From a `Double` or a `Single`, the delay may differ by a part of a millisecond; any other number is read to the tick.
 * The names are compared with their case, and a member with another name is ignored.
 * A number alone (e.g., `"retryAfter": 120`) is not read, as its unit is not known.
-
-An element of a [JsonDocument](https://learn.microsoft.com/dotnet/api/system.text.json.jsondocument) that was disposed throws an [ObjectDisposedException](https://learn.microsoft.com/dotnet/api/system.objectdisposedexception), as in the core: it is a mistake of the calling code.
 
 ## See Also
 * [RetryAfter](RetryAfter.md)
