@@ -15,7 +15,7 @@ using System.Text.Json;
 
 namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit.RetryAfterTests;
 
-public class RetryAfterReadingUnitTests
+public sealed class RetryAfterReadingUnitTests
 {
     #region consts
 

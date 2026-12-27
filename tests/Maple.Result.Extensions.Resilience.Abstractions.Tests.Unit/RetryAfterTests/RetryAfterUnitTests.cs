@@ -13,7 +13,7 @@ using System;
 
 namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit.RetryAfterTests;
 
-public class RetryAfterUnitTests
+public sealed class RetryAfterUnitTests
 {
     #region consts
 

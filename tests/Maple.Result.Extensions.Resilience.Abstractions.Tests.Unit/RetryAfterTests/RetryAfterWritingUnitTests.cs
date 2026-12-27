@@ -14,7 +14,7 @@ using System.Globalization;
 
 namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit.RetryAfterTests;
 
-public class RetryAfterWritingUnitTests
+public sealed class RetryAfterWritingUnitTests
 {
     #region consts
 

@@ -13,7 +13,7 @@ namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit;
 /// <summary>
 /// The titles go with the type URIs of <see cref="ResilienceErrorUris" />: a client may show them, so a change is visible.
 /// </summary>
-public class ResilienceErrorTitlesUnitTests
+public sealed class ResilienceErrorTitlesUnitTests
 {
     #region titles
 
