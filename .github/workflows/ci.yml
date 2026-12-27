@@ -7,7 +7,8 @@
 #   - "changes" (contents and pull-requests read) classifies the changed files (.github/scripts/changes.py);
 #   - "reference" (contents read) checks docs/Reference against the sources, and the links of README.md and docs/;
 #   - "build" (contents read) checks the formatting and the package dependencies, builds without warnings, tests with
-#     at least MINIMUM_COVERAGE line and branch coverage, and uploads the test results and a X.Y.Z-ci.N package;
+#     at least MINIMUM_COVERAGE line and branch coverage, publishes and runs the Native AOT test application, and uploads
+#     the test results and a X.Y.Z-ci.N package;
 #   - "newer-sdk" (contents read) builds and tests with the .NET SDK after the one of "build".
 # For more information, see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
 
@@ -26,6 +27,7 @@ concurrency:
 env:
   ARTIFACTS_PATH: ${{ github.workspace }}/artifacts
   RESULTS_PATH: ${{ github.workspace }}/test-results
+  AOT_PATH: ${{ github.workspace }}/aot
   REPORTGENERATOR_VERSION: 5.6.0
   # The minimum line and branch coverage of the library, in percent.
   MINIMUM_COVERAGE: 90
@@ -176,6 +178,13 @@ jobs:
         --coverage --coverage-output-format cobertura
         --coverage-settings "${GITHUB_WORKSPACE}/tests/CodeCoverage.config"
         --report-xunit-trx
+
+    # The Native AOT test application (#73) runs the public API without reflection-based System.Text.Json. The publish fails
+    # on a trim or AOT warning, and the application exits with 1 when a scenario fails. The runner has the native toolchain.
+    - name: Publish and run the Native AOT test application
+      run: |
+        dotnet publish tests/Maple.Result.Extensions.Resilience.Abstractions.Tests.Aot/Maple.Result.Extensions.Resilience.Abstractions.Tests.Aot.csproj --configuration Release --runtime linux-x64 --output "$AOT_PATH"
+        "$AOT_PATH/Maple.Result.Extensions.Resilience.Abstractions.Tests.Aot"
 
     - name: Coverage summary
       if: ${{ !cancelled() }}
