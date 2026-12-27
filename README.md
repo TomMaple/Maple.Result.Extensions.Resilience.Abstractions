@@ -102,7 +102,11 @@ if (result.GetRetryAfter() is { } retryAfter)
 | [Maple.Result](https://github.com/TomMaple/Maple.Result) | The *Result* pattern for .NET: `Result`, `Result<T>` and `Error`, which this package extends. |
 | [Maple.Result.Extensions.Resilience](https://github.com/TomMaple/Maple.Result.Extensions.Resilience) | Helpers for the retry pipeline of an application, with *Polly* behind them; it builds on this package. **Coming soon** (not on NuGet yet). |
 | [Maple.Result.Extensions.HttpClient](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient) | Maps an `HttpClient` response to a *Result*; its version for 3.0 adds the `Retry-After` header of a response as the hint. |
-| [Maple.Result.Extensions.AspNetCore](https://github.com/TomMaple/Maple.Result.Extensions.AspNetCore), [MinimalApi](https://github.com/TomMaple/Maple.Result.Extensions.MinimalApi), [Functions.Worker](https://github.com/TomMaple/Maple.Result.Extensions.Functions.Worker) | Map a *Result* to an HTTP response; their versions for 3.0 write the hint as the `Retry-After` header. |
+| [Maple.Result.Extensions.AspNetCore](https://github.com/TomMaple/Maple.Result.Extensions.AspNetCore), [MinimalApi](https://github.com/TomMaple/Maple.Result.Extensions.MinimalApi), [Functions.Worker](https://github.com/TomMaple/Maple.Result.Extensions.Functions.Worker), [Functions.Worker.AspNetCore](https://github.com/TomMaple/Maple.Result.Extensions.AspNetCore) | Map a *Result* to an HTTP response; their versions for 3.0 write the hint as the `Retry-After` header. |
+| [Maple.Result.Serialization.SystemTextJson](https://github.com/TomMaple/Maple.Result.Serialization.SystemTextJson), [NewtonsoftJson](https://github.com/TomMaple/Maple.Result.Serialization.NewtonsoftJson) | Converters that write and read `Result`, `Result<T>` and `Error` as JSON. **Coming soon** (not on NuGet yet). |
+
+> [!WARNING]
+> This package needs `Maple.Result` 3.0. The HTTP packages on NuGet are still built for an earlier version of it: do not use them together with this package before their versions for 3.0 are released.
 
 ## FAQ
 The [design decisions](docs/design-decisions.md) list everything that the package leaves out or does differently, why, and what to use instead.
