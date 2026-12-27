@@ -7,9 +7,12 @@ Each entry is **not applicable** (why), **covered** (how) or a **finding**.
 * [What the package does with input](#what-the-package-does-with-input)
 * [Findings](#findings)
 * [CWE Top 25](#cwe-top-25)
+* [Weaknesses in the use of resources](#weaknesses-in-the-use-of-resources)
 * [OWASP Top 10](#owasp-top-10)
 * [OWASP API Security Top 10](#owasp-api-security-top-10)
 * [OWASP Top 10 CI/CD Security Risks](#owasp-top-10-cicd-security-risks)
+* [The standards](#the-standards)
+* [System.Text.Json](#systemtextjson)
 * [.NET rules and guidelines](#net-rules-and-guidelines)
 * [Accepted risks](#accepted-risks)
 
@@ -55,6 +58,17 @@ The [2026 edition](https://cwe.mitre.org/top25/archive/2026/2026_cwe_top25.html)
 | [CWE-22](https://cwe.mitre.org/data/definitions/22.html), [CWE-98](https://cwe.mitre.org/data/definitions/98.html), [CWE-434](https://cwe.mitre.org/data/definitions/434.html), [CWE-918](https://cwe.mitre.org/data/definitions/918.html) Paths, file inclusion, uploads, server-side requests | **Not applicable:** no files and no requests. |
 | [CWE-269](https://cwe.mitre.org/data/definitions/269.html), [CWE-284](https://cwe.mitre.org/data/definitions/284.html), [CWE-287](https://cwe.mitre.org/data/definitions/287.html), [CWE-288](https://cwe.mitre.org/data/definitions/288.html), [CWE-306](https://cwe.mitre.org/data/definitions/306.html), [CWE-693](https://cwe.mitre.org/data/definitions/693.html), [CWE-862](https://cwe.mitre.org/data/definitions/862.html), [CWE-863](https://cwe.mitre.org/data/definitions/863.html) Authentication, authorization and protection mechanisms | **Not applicable:** the package knows no users, permissions or protected resources. |
 
+## Weaknesses in the use of resources
+These are not in the Top 25, but they are the usual ones of a library that reads input. Measured with objects, dates and numbers of 1, 4 and 16 MB: the time grows in step with the size, by up to about 2.5 ms per MB.
+
+| Weakness | Result |
+| --- | --- |
+| [CWE-400](https://cwe.mitre.org/data/definitions/400.html) Uncontrolled resource consumption | **Finding 1** and **finding 2**, fixed. |
+| [CWE-407](https://cwe.mitre.org/data/definitions/407.html) Inefficient algorithmic complexity | **Covered:** a reader goes through the members of an object once for each of its two names. There is no loop inside a loop over the input. |
+| [CWE-674](https://cwe.mitre.org/data/definitions/674.html) Uncontrolled recursion | **Covered:** no reader calls itself, and `JsonDocument` refuses a text that is nested deeper than 64 levels. |
+| [CWE-770](https://cwe.mitre.org/data/definitions/770.html) Allocation of resources without limits | **Covered:** the memory is at most in proportion to one text of the input, never to a number in it. The size of the input itself is limited by the code that receives it (e.g., `MaxErrorContentSize` of `Maple.Result.Extensions.HttpClient`). |
+| [CWE-1333](https://cwe.mitre.org/data/definitions/1333.html) Inefficient regular expression complexity | **Covered:** the only expression is bound to both ends of the text, and what follows a repetition cannot be part of it. A date of 16 MB takes about 20 ms. |
+
 ## OWASP Top 10
 The [2025 edition](https://owasp.org/Top10/2025/).
 
@@ -96,6 +110,24 @@ The [list](https://owasp.org/www-project-top-10-ci-cd-security-risks/), checked 
 | CICD-SEC-8 Third-party services | **Covered:** five third-party actions are allowed, none of them in a job that can publish the package, except the login of NuGet itself. |
 | CICD-SEC-9 Artifact integrity | **Covered:** the package has a signed provenance attestation, and a run that is repeated never replaces a published package. |
 | CICD-SEC-10 Logging and visibility | **Covered** by the logs of GitHub Actions and the audit log of GitHub. |
+
+## The standards
+The *Security Considerations* of the standards that the package follows, where they apply to it.
+
+| Standard | Result |
+| --- | --- |
+| [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#section-17) (HTTP, `Retry-After`) | **Covered:** it warns of protocol elements of any length (section 17.5); see the resources above. It sets no upper limit for the wait of `Retry-After` (section 10.2.3), which is finding 2. |
+| [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457#section-5) (problem details) | **Covered:** it warns of details that help an attacker. The two items and the titles of the pipeline errors name no pipeline, host or configuration. |
+| [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) (JSON) | **Covered:** no text is evaluated (section 12). It leaves two cases to each reader: for a repeated name (section 4), the last value counts, as in the core; a text that is not valid Unicode (section 8.2) is not read, and throws nothing. |
+| [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339#section-7) and [RFC 9557](https://www.rfc-editor.org/rfc/rfc9557#section-7) (dates) | **Covered:** a local time zone can tell when a system is less watched. The date is always written in UTC, whatever the offset that it was created with. |
+| [RFC 4151](https://www.rfc-editor.org/rfc/rfc4151#section-3) (*tag* URIs) | **Covered:** the types are constants. Any service can send any type, so a type says what an error means, not who created it. |
+| [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585#section-7) (`429`) | **Not applicable:** the package sends no responses. |
+
+## System.Text.Json
+The [threat model](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Text.Json/docs/ThreatModel.md) of the library that reads and writes the JSON says what it leaves to its callers.
+
+* **Reading:** the package uses `JsonDocument` with its default options, so comments and trailing commas are refused. It creates no types from the input, and the exceptions, whose messages can hold a part of the input, are caught and not passed on.
+* **Writing:** the package uses the encoder `UnsafeRelaxedJsonEscaping`, so that the `+` of an offset is written as it is. The threat model warns of it for output that goes into HTML. Here nothing needs an escape: the text has only the fixed names, digits and the characters of a number and a date.
 
 ## .NET rules and guidelines
 * **Analyzers:** the build with every rule of the categories *Security*, *Reliability* and *Usage* (`CA2xxx`, `CA3xxx`, `CA5xxx`) reports nothing on the library. CodeQL runs its `security-and-quality` queries on every change of the code.

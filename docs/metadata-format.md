@@ -110,6 +110,7 @@ The formats are the same in both places. They differ in what happens to a value 
 
 * The names `retryAfter` and `retryable` are found whatever their case in a response (e.g., `RetryAfter`), as the core reads every member. The names `seconds` and `at` are written exactly so.
 * `null` for `seconds` or `at` counts as missing.
+* When a name is repeated, the last value counts, also when it is not valid.
 * A member of the object with another name is ignored, whatever it holds.
 * A number alone (`"retryAfter": 120`) is not read, as its unit is not known.
 * A text that is not valid Unicode (e.g., the escape of a lone surrogate, `\ud800`) is a value that is not valid.
