@@ -477,6 +477,38 @@ public sealed class RetryAfterReadingUnitTests
         item.RetryAt.ShouldBe(RetryAt);
     }
 
+    [Fact]
+    public void TryReadValue_RepeatedNames_ReturnsLastValues()
+    {
+        // Arrange
+        var value = JsonHelper.ToElement("""{"seconds":1,"at":"2000-01-01T00:00:00Z","seconds":120,"at":"2026-10-21T07:28:00Z"}""");
+
+        // Act
+        var isRead = RetryAfter.TryReadValue(value, out var item);
+
+        // Assert
+        isRead.ShouldBeTrue();
+        item.ShouldNotBeNull();
+        item.Delay.ShouldBe(TimeSpan.FromSeconds(120));
+        item.RetryAt.ShouldBe(RetryAt);
+    }
+
+    [Fact]
+    public void TryReadValue_RepeatedNameWithInvalidLastValue_ReturnsOtherHalf()
+    {
+        // Arrange
+        var value = JsonHelper.ToElement("""{"seconds":120,"at":"2026-10-21T07:28:00Z","seconds":-1}""");
+
+        // Act
+        var isRead = RetryAfter.TryReadValue(value, out var item);
+
+        // Assert
+        isRead.ShouldBeTrue();
+        item.ShouldNotBeNull();
+        item.Delay.ShouldBeNull();
+        item.RetryAt.ShouldBe(RetryAt);
+    }
+
     // Another service can send any number of such names, and an exception for each would make the reading slow.
     [Theory]
     [InlineData("""{"\ud800":1,"seconds":120}""")]
