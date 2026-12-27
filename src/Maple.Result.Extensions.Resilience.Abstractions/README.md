@@ -31,9 +31,17 @@ Read it back from the error, or from a failed `Result` or `Result<T>`:
 ```csharp
 if (result.IsRetryableError() && result.GetRetryAfter() is { } retryAfter)
 {
-    await Task.Delay(retryAfter.GetRemaining(), cancellationToken);
+    var remaining = retryAfter.GetRemaining();
+
+    // Another service may have chosen the wait: give up when it is longer than you accept
+    if (remaining > maxWait)
+        return result;
+
+    await Task.Delay(remaining, cancellationToken);
 }
 ```
+
+See [Limiting the wait](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/guides/retry-hint.md#limiting-the-wait).
 
 Write it into a `Retry-After` header:
 ```csharp

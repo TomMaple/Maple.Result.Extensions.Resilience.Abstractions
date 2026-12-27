@@ -21,9 +21,16 @@ With a [RetryAt](RetryAfter_RetryAt.md): the time from now until then, and `Time
 ## Remarks
 Pass a `TimeProvider` to set “now”, e.g., a fake clock in a test, or the clock of the retry pipeline.
 
+The source of the hint chooses the wait, and it can be of any length: compare it with a limit of your own before you wait. See [Limiting the wait](../../guides/retry-hint.md#limiting-the-wait).
+
 ## Examples
 ```csharp
-await Task.Delay(retryAfter.GetRemaining(timeProvider), timeProvider, cancellationToken);
+var remaining = retryAfter.GetRemaining(timeProvider);
+
+if (remaining > maxWait)
+    return result;
+
+await Task.Delay(remaining, timeProvider, cancellationToken);
 ```
 
 ## See Also
