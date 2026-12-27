@@ -168,7 +168,7 @@ public sealed class RetryableUnitTests
         1,
         0L,
         1m,
-        new List<object?> { true },
+        new List<object?> { true }
     };
 
     [Theory]

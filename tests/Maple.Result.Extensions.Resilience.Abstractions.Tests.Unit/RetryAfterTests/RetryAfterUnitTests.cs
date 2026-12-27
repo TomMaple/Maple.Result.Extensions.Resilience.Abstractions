@@ -63,7 +63,7 @@ public sealed class RetryAfterUnitTests
         Now.AddMinutes(28).AddTicks(1),
         Now.AddYears(-1),
         DateTimeOffset.MinValue,
-        DateTimeOffset.MaxValue,
+        DateTimeOffset.MaxValue
     };
 
     [Theory]

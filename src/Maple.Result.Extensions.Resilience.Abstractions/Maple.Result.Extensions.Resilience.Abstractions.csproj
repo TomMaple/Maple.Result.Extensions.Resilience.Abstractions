@@ -12,11 +12,11 @@
 
     <PackageId>Maple.Result.Extensions.Resilience.Abstractions</PackageId>
     <Title>Maple.Result.Extensions.Resilience.Abstractions — abstractions for the resilience extensions of Maple.Result</Title>
-    <Description>Abstractions for the resilience extensions of Maple.Result: the contracts shared by the resilience packages.</Description>
+    <Description>The contracts shared by the resilience packages of Maple.Result: the retry hint of an error (Retry-After), whether the error may be retried, and the types and titles of the errors of a resilience pipeline. Depends only on Maple.Result; Native AOT and trimming compatible.</Description>
     <Authors>Tom Maple</Authors>
     <Copyright>Copyright (c) Tom Maple</Copyright>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageTags>result;result-pattern;error-handling;resilience;abstractions;aot</PackageTags>
+    <PackageTags>result;result-pattern;error-handling;resilience;retry;retry-after;transient-errors;abstractions;aot</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageReleaseNotes>https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/releases</PackageReleaseNotes>

@@ -23,7 +23,7 @@ internal static class WholeSeconds
     /// <summary>
     ///     The largest number of whole seconds that a <see cref="TimeSpan" /> holds: 922,337,203,685.
     /// </summary>
-    public const long MaxSeconds = long.MaxValue / TimeSpan.TicksPerSecond;
+    private const long MaxSeconds = long.MaxValue / TimeSpan.TicksPerSecond;
 
     #endregion
 

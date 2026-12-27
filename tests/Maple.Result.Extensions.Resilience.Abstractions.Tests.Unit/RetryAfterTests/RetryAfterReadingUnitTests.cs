@@ -40,7 +40,7 @@ public sealed class RetryAfterReadingUnitTests
         { """{"seconds":120,"\ud800abcdefg":1}""", TimeSpan.FromSeconds(120), null },
         // A half that is null counts as missing
         { """{"seconds":120,"at":null}""", TimeSpan.FromSeconds(120), null },
-        { """{"seconds":null,"at":"2026-10-21T07:28:00Z"}""", null, RetryAt },
+        { """{"seconds":null,"at":"2026-10-21T07:28:00Z"}""", null, RetryAt }
     };
 
     public static TheoryData<string?> UnreadableTexts => new()
@@ -72,7 +72,7 @@ public sealed class RetryAfterReadingUnitTests
         """{"seconds":-1,"at":"2026-10-21T07:28:00Z"}""",
         // No half at all
         """{"seconds":null}""",
-        """{"seconds":null,"at":null}""",
+        """{"seconds":null,"at":null}"""
     };
 
     [Theory]
@@ -105,10 +105,10 @@ public sealed class RetryAfterReadingUnitTests
     public void TryRead_TextThatIsNotValidUtf16_ReturnsFalseAndNull()
     {
         // Arrange (a lone surrogate, which has no form in UTF-8)
-        var text = "{\"at\":\"\ud800\"}";
+        const string Text = "{\"at\":\"\ud800\"}";
 
         // Act
-        var isRead = RetryAfter.TryRead(text, out var item);
+        var isRead = RetryAfter.TryRead(Text, out var item);
 
         // Assert
         isRead.ShouldBeFalse();
@@ -178,7 +178,7 @@ public sealed class RetryAfterReadingUnitTests
         { 922_337_203_685L, TimeSpan.FromSeconds(922_337_203_685) },
         { 922_337_203_685UL, TimeSpan.FromSeconds(922_337_203_685) },
         { 922_337_203_685m, TimeSpan.FromSeconds(922_337_203_685) },
-        { 922_337_203_685.4775807m, TimeSpan.MaxValue },
+        { 922_337_203_685.4775807m, TimeSpan.MaxValue }
     };
 
     public static TheoryData<object, TimeSpan> ReadableDoubleSeconds => new()
@@ -195,7 +195,7 @@ public sealed class RetryAfterReadingUnitTests
         { 1.2f, TimeSpan.FromMilliseconds(1_200) },
         { 1E-300, TimeSpan.Zero },
         { 922_337_203_685.0, TimeSpan.FromSeconds(922_337_203_685) },
-        { TimeSpan.MaxValue.TotalSeconds, TimeSpan.MaxValue },
+        { TimeSpan.MaxValue.TotalSeconds, TimeSpan.MaxValue }
     };
 
     public static TheoryData<object?> UnreadableSeconds => new()
@@ -233,7 +233,7 @@ public sealed class RetryAfterReadingUnitTests
         null!, // TheoryData does not take a null row without the operator
         true,
         'x',
-        TimeSpan.FromSeconds(120),
+        TimeSpan.FromSeconds(120)
     };
 
     [Theory]
@@ -303,7 +303,7 @@ public sealed class RetryAfterReadingUnitTests
         // More digits than a DateTimeOffset holds are cut
         { "2026-10-21T07:28:00.123456789Z", RetryAt.AddTicks(1_234_567) },
         // In the past: the wait is over
-        { "2000-01-01T00:00:00Z", new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero) },
+        { "2000-01-01T00:00:00Z", new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero) }
     };
 
     public static TheoryData<object?> UnreadableDates => new()
@@ -344,7 +344,7 @@ public sealed class RetryAfterReadingUnitTests
         new DateTime(2026, 10, 21, 7, 28, 0, DateTimeKind.Utc),
         null!, // TheoryData does not take a null row without the operator
         true,
-        TimeSpan.FromMinutes(28),
+        TimeSpan.FromMinutes(28)
     };
 
     [Theory]
@@ -402,7 +402,7 @@ public sealed class RetryAfterReadingUnitTests
         { """{"seconds":-1,"at":"2026-10-21T07:28:00Z"}""", null, RetryAt },
         { """{"seconds":"120","at":"2026-10-21T07:28:00Z"}""", null, RetryAt },
         { """{"seconds":null,"at":"2026-10-21T07:28:00Z"}""", null, RetryAt },
-        { """{"seconds":1e400,"at":"2026-10-21T07:28:00Z"}""", null, RetryAt },
+        { """{"seconds":1e400,"at":"2026-10-21T07:28:00Z"}""", null, RetryAt }
     };
 
     public static TheoryData<object?> OtherValues => new()
@@ -415,7 +415,7 @@ public sealed class RetryAfterReadingUnitTests
         "2026-10-21T07:28:00Z",
         true,
         new List<object?> { 120 },
-        new Dictionary<string, object?>(),
+        new Dictionary<string, object?>()
     };
 
     [Theory]
@@ -533,7 +533,7 @@ public sealed class RetryAfterReadingUnitTests
         var value = new Dictionary<string, object?>
         {
             ["seconds"] = JsonHelper.ToElement("120"),
-            ["at"] = JsonHelper.ToElement("\"2026-10-21T07:28:00Z\""),
+            ["at"] = JsonHelper.ToElement("\"2026-10-21T07:28:00Z\"")
         };
 
         // Act

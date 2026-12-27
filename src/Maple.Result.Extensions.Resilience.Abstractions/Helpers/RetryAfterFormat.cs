@@ -190,7 +190,7 @@ internal static class RetryAfterFormat
     }
 
     // Not JsonElement.TryGetProperty: it throws for an object with a name that is not valid Unicode.
-    private static object? GetMember(JsonElement element, string name)
+    private static JsonElement? GetMember(JsonElement element, string name)
     {
         JsonElement? member = null;
 

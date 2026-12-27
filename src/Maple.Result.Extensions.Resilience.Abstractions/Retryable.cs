@@ -59,7 +59,7 @@ public sealed record Retryable(bool IsRetryable) : IPublicErrorExtension<Retryab
         => IsRetryable;
 
     /// <inheritdoc />
-    object? IPublicErrorExtension.GetValue()
+    object IPublicErrorExtension.GetValue()
         => GetValue();
 
     /// <summary>
