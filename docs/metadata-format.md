@@ -4,6 +4,7 @@ How the two items of this package are written: the retry hint of an `Error` ([Re
 
 ## Contents
 * [Example](#example)
+* [In an HTTP response](#in-an-http-response)
 * [Members](#members)
 * [`retryAfter`](#retryafter)
 * [`retryable`](#retryable)
@@ -21,7 +22,7 @@ var error = ErrorBuilder.LimitExceeded(ResilienceErrorUris.RateLimited, Resilien
     .Build();
 ```
 
-The item is written as an extension member of a problem details object (*RFC 9457*; see [Extension items](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#extension-items-extension-members) in the problem details format of the core):
+In a response, the hint can be an extension member of a problem details object, the `Retry-After` header, or both (see [In an HTTP response](#in-an-http-response)). The extension member:
 ```json
 {
   "type": "tag:mapledev.engineer,2026-03-03:errors:result/resilience/rate-limited",
@@ -34,7 +35,20 @@ The item is written as an extension member of a problem details object (*RFC 945
 }
 ```
 
-A service that reads this response later, e.g., at 07:27:30, waits the 30 seconds that are left, not 120 seconds again.
+A service that reads this member later, e.g., at 07:27:30, waits the 30 seconds that are left, not 120 seconds again.
+
+## In an HTTP response
+The package that writes the response decides which of these it writes, and documents it:
+
+| Item | Extension member of a problem details object (*RFC 9457*) | HTTP header |
+| --- | --- | --- |
+| `RetryAfter` | `retryAfter`: the delay, the end of the wait or both, as given | `Retry-After` (*RFC 9110*): the time that is left when the response is written, in whole seconds |
+| `Retryable` | `retryable` | none: no standard header says it |
+
+* **The header** is what any HTTP client, proxy or library knows, also one that does not read the body. It has less than the member: neither the fraction of a second nor the end of the wait, so its reader has to keep when it received the response.
+* **The extension member** has the whole hint, and stays with the error when the body is stored or passed on without its headers.
+
+The rest of this page describes the extension members and the text between .NET processes. The header has the format of *RFC 9110*: `GetRemainingSeconds` gives its value, and the package that reads a response parses it and creates the item (see [Retry hint](guides/retry-hint.md)). For the extension members in general, see [Extension items](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#extension-items-extension-members) in the problem details format of the core.
 
 ## Members
 | Item | Suggested name | Value |

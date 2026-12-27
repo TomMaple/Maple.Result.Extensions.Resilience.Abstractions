@@ -52,7 +52,7 @@ var deploying = ErrorBuilder.Validation(typeUri, "The schema is being updated.")
     .Build();
 ```
 
-A second `Retryable` replaces the first, and the retry hint stays. A response carries the answer as the member `retryable`, which is found whatever its case when the response is read.
+A second `Retryable` replaces the first, and the retry hint stays. A response can carry the answer as the member `retryable`, which is found whatever its case when the response is read.
 
 See more: [Retryable](../Reference/Retryable/Retryable.md)
 

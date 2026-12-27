@@ -28,7 +28,7 @@ if (error.TryGet<RetryAfter>(out var retryAfter))
 ## Remarks
 This is an extension item (see [IErrorExtension](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/IErrorExtension/IErrorExtension.md)): an error has at most one, and a second one replaces the whole hint. Add it with [Error.With&lt;T&gt;(T)](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_With.md) or [ErrorBuilder.Set&lt;T&gt;(T)](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorBuilder/ErrorBuilder_Set.md), and read it with [Error.TryGet&lt;T&gt;(T)](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_TryGet.md), or with [GetRetryAfter(IOperationResult)](../OperationResultResilienceExtensions/OperationResultResilienceExtensions_GetRetryAfter.md) from a result. An error with a hint is retryable, unless another item says no; see [ErrorResilienceExtensions.IsRetryable(Error)](../ErrorResilienceExtensions/ErrorResilienceExtensions_IsRetryable.md).
 
-It is a public item ([IPublicErrorExtension](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/IPublicErrorExtension/IPublicErrorExtension.md)): a response carries it as the member `retryAfter`. See [Format of the extension items](../../metadata-format.md#retryafter).
+It is a public item ([IPublicErrorExtension](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/IPublicErrorExtension/IPublicErrorExtension.md)): a response can carry it as the member `retryAfter`, next to the `Retry-After` header or without it. See [Format of the extension items](../../metadata-format.md#retryafter).
 
 An instance always holds a hint: [Delay](RetryAfter_Delay.md) or [RetryAt](RetryAfter_RetryAt.md) has a value, or both.
 

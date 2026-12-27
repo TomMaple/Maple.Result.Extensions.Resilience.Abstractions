@@ -25,7 +25,7 @@ var isRetryable = error.IsRetryable(); // false
 ## Remarks
 This is an extension item (see [IErrorExtension](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/IErrorExtension/IErrorExtension.md)): an error has at most one, and a second one replaces the first. Add it with [Error.With&lt;T&gt;(T)](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_With.md) or [ErrorBuilder.Set&lt;T&gt;(T)](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorBuilder/ErrorBuilder_Set.md), and ask the error with [ErrorResilienceExtensions.IsRetryable(Error)](../ErrorResilienceExtensions/ErrorResilienceExtensions_IsRetryable.md), which also considers the other items and the category.
 
-It is a public item ([IPublicErrorExtension](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/IPublicErrorExtension/IPublicErrorExtension.md)): a response carries it as the member `"retryable": true` or `"retryable": false`. See [Format of the extension items](../../metadata-format.md#retryable).
+It is a public item ([IPublicErrorExtension](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/IPublicErrorExtension/IPublicErrorExtension.md)): a response can carry it as the member `"retryable": true` or `"retryable": false`. See [Format of the extension items](../../metadata-format.md#retryable).
 
 ## Constructors
 | Name | Description |
