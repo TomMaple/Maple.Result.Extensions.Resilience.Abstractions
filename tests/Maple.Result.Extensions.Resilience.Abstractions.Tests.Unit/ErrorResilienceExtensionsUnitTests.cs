@@ -37,7 +37,7 @@ public sealed class ErrorResilienceExtensionsUnitTests
         { ErrorCategory.Critical, false },
         { ErrorCategory.NotImplemented, false },
         { ErrorCategory.Unavailable, true },
-        { ErrorCategory.LimitExceeded, true },
+        { ErrorCategory.LimitExceeded, true }
     };
 
     [Theory]

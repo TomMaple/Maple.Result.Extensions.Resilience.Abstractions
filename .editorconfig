@@ -74,6 +74,14 @@ csharp_style_prefer_primary_constructors = false
 csharp_style_var_when_type_is_apparent = true
 
 #
+# Suggestions that are not followed, and why.
+#
+# A regular expression is a plain field: the coverage counts the code that [GeneratedRegex] generates (docs/conventions.md).
+dotnet_diagnostic.SYSLIB1045.severity = none
+# A loop that skips an item stays a foreach, which also uses the struct enumerator of the collection.
+resharper_foreach_can_be_partly_converted_to_query_using_another_get_enumerator_highlighting = none
+
+#
 # Expression bodies (=>): allowed, not enforced, for a method, operator or local function whose body is one expression;
 # a multi-line body is a block body ({ }). Neither style is suggested.
 # An expression-bodied method is never written on one line: the "=>" starts the next line. Any other "=>" that is followed by
@@ -186,3 +194,17 @@ dotnet_naming_rule.parameters_and_locals_should_be_camel_case.symbols = paramete
 dotnet_naming_rule.members_should_be_pascal_case.severity = warning
 dotnet_naming_rule.members_should_be_pascal_case.style = pascal_case
 dotnet_naming_rule.members_should_be_pascal_case.symbols = pascal_case_symbols
+
+[tests/**.cs]
+
+#
+# Suggestions that are not followed in the tests, and why.
+#
+# A TheoryData is written with new() { … }, whether its rows have one value or several, which a collection expression cannot hold.
+dotnet_diagnostic.IDE0028.severity = none
+resharper_use_collection_expression_highlighting = none
+# The call being tested is written as a lambda in every Record.Exception(…), also where a method group would do.
+resharper_convert_closure_to_method_group_highlighting = none
+# The rows with a value that xUnit cannot serialize all run; the Test Explorer shows them as one test.
+dotnet_diagnostic.xUnit1044.severity = none
+dotnet_diagnostic.xUnit1045.severity = none

@@ -201,7 +201,7 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
         => RetryAfterFormat.ToMembers(Delay, RetryAt);
 
     /// <inheritdoc />
-    object? IPublicErrorExtension.GetValue()
+    object IPublicErrorExtension.GetValue()
         => GetValue();
 
     /// <summary>

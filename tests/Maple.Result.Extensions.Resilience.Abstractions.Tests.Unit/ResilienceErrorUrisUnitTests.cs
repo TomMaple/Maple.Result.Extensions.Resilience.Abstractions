@@ -9,6 +9,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 
@@ -26,7 +27,7 @@ public sealed class ResilienceErrorUrisUnitTests
         {
             { nameof(ResilienceErrorUris.Timeout), ResilienceErrorUris.Timeout, "tag:mapledev.engineer,2026-03-03:errors:result/resilience/timeout" },
             { nameof(ResilienceErrorUris.CircuitOpen), ResilienceErrorUris.CircuitOpen, "tag:mapledev.engineer,2026-03-03:errors:result/resilience/circuit-open" },
-            { nameof(ResilienceErrorUris.RateLimited), ResilienceErrorUris.RateLimited, "tag:mapledev.engineer,2026-03-03:errors:result/resilience/rate-limited" },
+            { nameof(ResilienceErrorUris.RateLimited), ResilienceErrorUris.RateLimited, "tag:mapledev.engineer,2026-03-03:errors:result/resilience/rate-limited" }
         };
 
     [Theory]
@@ -66,7 +67,7 @@ public sealed class ResilienceErrorUrisUnitTests
     public void TypeUris_EveryProperty_HasRow()
     {
         // Arrange
-        var rows = TypeUris.Select(row => (string)row.Data.Item1).Order(StringComparer.Ordinal);
+        var rows = TypeUris.Select(row => row.Data.Item1).Order(StringComparer.Ordinal);
 
         // Act
         var properties = GetPublicStaticNames(typeof(ResilienceErrorUris).GetProperties(BindingFlags.Public | BindingFlags.Static));
@@ -84,7 +85,7 @@ public sealed class ResilienceErrorUrisUnitTests
         {
             { ErrorCategory.Timeout, ResilienceErrorUris.Timeout, ResilienceErrorTitles.Timeout },
             { ErrorCategory.Unavailable, ResilienceErrorUris.CircuitOpen, ResilienceErrorTitles.CircuitOpen },
-            { ErrorCategory.LimitExceeded, ResilienceErrorUris.RateLimited, ResilienceErrorTitles.RateLimited },
+            { ErrorCategory.LimitExceeded, ResilienceErrorUris.RateLimited, ResilienceErrorTitles.RateLimited }
         };
 
     [Theory]
@@ -130,7 +131,7 @@ public sealed class ResilienceErrorUrisUnitTests
 
     #region helper methods
 
-    private static string[] GetPublicStaticNames(MemberInfo[] members)
+    private static string[] GetPublicStaticNames(IEnumerable<MemberInfo> members)
         => [.. members.Select(member => member.Name).Order(StringComparer.Ordinal)];
 
     #endregion
