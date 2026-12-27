@@ -38,6 +38,7 @@ The response of another service is not trusted to follow the format: a value tha
 
 * From a `Double` or a `Single`, the delay may differ by a part of a millisecond; any other number is read to the tick.
 * The names are compared with their case, and a member with another name is ignored.
+* When a name is repeated, the last value counts, also when it is not valid.
 * A number alone (e.g., `"retryAfter": 120`) is not read, as its unit is not known.
 
 ## See Also
