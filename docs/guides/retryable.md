@@ -52,7 +52,9 @@ var deploying = ErrorBuilder.Validation(typeUri, "The schema is being updated.")
     .Build();
 ```
 
-A second `Retryable` replaces the first, and the retry hint stays. A response can carry the answer as the member `retryable`, which is found whatever its case when the response is read.
+A second `Retryable` replaces the first, and the retry hint stays.
+
+A response can carry the answer in its body, as the member `retryable`, which is found whatever its case when the response is read. No standard HTTP header says it: `Retry-After` carries only the [retry hint](retry-hint.md), which is a “yes”. A client that reads only the headers therefore misses a `Retryable(false)`, and a `Retry-After` next to it tells that client to retry. See [In an HTTP response](../metadata-format.md#in-an-http-response).
 
 See more: [Retryable](../Reference/Retryable/Retryable.md)
 
