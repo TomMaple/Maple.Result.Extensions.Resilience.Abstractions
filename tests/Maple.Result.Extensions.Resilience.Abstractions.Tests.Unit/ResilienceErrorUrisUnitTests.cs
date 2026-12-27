@@ -26,8 +26,14 @@ public sealed class ResilienceErrorUrisUnitTests
         => new()
         {
             { nameof(ResilienceErrorUris.Timeout), ResilienceErrorUris.Timeout, "tag:mapledev.engineer,2026-03-03:errors:result/resilience/timeout" },
-            { nameof(ResilienceErrorUris.CircuitOpen), ResilienceErrorUris.CircuitOpen, "tag:mapledev.engineer,2026-03-03:errors:result/resilience/circuit-open" },
-            { nameof(ResilienceErrorUris.RateLimited), ResilienceErrorUris.RateLimited, "tag:mapledev.engineer,2026-03-03:errors:result/resilience/rate-limited" }
+            {
+                nameof(ResilienceErrorUris.CircuitOpen), ResilienceErrorUris.CircuitOpen,
+                "tag:mapledev.engineer,2026-03-03:errors:result/resilience/circuit-open"
+            },
+            {
+                nameof(ResilienceErrorUris.RateLimited), ResilienceErrorUris.RateLimited,
+                "tag:mapledev.engineer,2026-03-03:errors:result/resilience/rate-limited"
+            }
         };
 
     [Theory]

@@ -8,7 +8,7 @@
 
 version: 2
 updates:
-  # NuGet packages across src/ and tests/ project files.
+  # NuGet packages across src/ and tests/ project files, and the tools of .config/dotnet-tools.json.
   - package-ecosystem: "nuget"
     directory: "/"
     schedule:
