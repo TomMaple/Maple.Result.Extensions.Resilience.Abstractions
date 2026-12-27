@@ -458,6 +458,47 @@ public sealed class RetryAfterReadingUnitTests
         item.ShouldBeNull();
     }
 
+    // A name may be written with escapes: it is the same name.
+    [Theory]
+    [InlineData("""{"\u0073econds":120,"\u0061t":"2026-10-21T07:28:00Z"}""")]
+    [InlineData("""{"\u0073\u0065\u0063\u006f\u006E\u0064\u0073":120,"\u0061\u0074":"2026-10-21T07:28:00Z"}""")]
+    public void TryReadValue_NamesWithEscapes_ReturnsBothHalves(string json)
+    {
+        // Arrange
+        var value = JsonHelper.ToElement(json);
+
+        // Act
+        var isRead = RetryAfter.TryReadValue(value, out var item);
+
+        // Assert
+        isRead.ShouldBeTrue();
+        item.ShouldNotBeNull();
+        item.Delay.ShouldBe(TimeSpan.FromSeconds(120));
+        item.RetryAt.ShouldBe(RetryAt);
+    }
+
+    // Another service can send any number of such names, and an exception for each would make the reading slow.
+    [Theory]
+    [InlineData("""{"\ud800":1,"seconds":120}""")]
+    [InlineData("""{"\uD800":1,"seconds":120}""")]
+    [InlineData("""{"\uDC00abcdefg":1,"seconds":120}""")]
+    [InlineData("""{"seconds\udfff":1,"seconds":120}""")]
+    [InlineData("""{"\u0073econds\uDBFF":1,"seconds":120}""")]
+    public void TryReadValue_NameThatIsNotValidUnicode_ThrowsAndCatchesNoException(string json)
+    {
+        // Arrange
+        var value = JsonHelper.ToElement(json);
+        RetryAfter? item = null;
+
+        // Act
+        var count = ExceptionHelper.CountThrown(() => RetryAfter.TryReadValue(value, out item));
+
+        // Assert
+        count.ShouldBe(0);
+        item.ShouldNotBeNull();
+        item.Delay.ShouldBe(TimeSpan.FromSeconds(120));
+    }
+
     [Theory]
     [MemberData(nameof(OtherValues))]
     public void TryReadValue_OtherValue_ReturnsFalseAndNull(object? value)
