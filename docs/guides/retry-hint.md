@@ -6,6 +6,7 @@ How to add to an `Error` how long to wait before the operation is retried, and h
 * [Adding the hint](#adding-the-hint)
 * [Which constructor?](#which-constructor)
 * [Reading the hint](#reading-the-hint)
+* [Limiting the wait](#limiting-the-wait)
 * [RetryAfter](#retryafter)
 * [What is read from a response](#what-is-read-from-a-response)
 * [Passing a hint on](#passing-a-hint-on)
@@ -56,7 +57,7 @@ The hint is kept as given, with its fraction of a second, to the tick: a delay o
 ```csharp
 if (error.TryGet<RetryAfter>(out var retryAfter))
 {
-    await Task.Delay(retryAfter.GetRemaining(), cancellationToken);
+    var remaining = retryAfter.GetRemaining();  // limit it before you wait, see below
 }
 
 RetryAfter? hint = result.GetRetryAfter();  // null for a success, or without a readable hint
@@ -65,6 +66,24 @@ RetryAfter? hint = result.GetRetryAfter();  // null for a success, or without a 
 It is found in the same way in an error that another .NET process sent, and in one that was read from a response. When the hint has both a `Delay` and a `RetryAt`, the date says when the wait ends.
 
 See more: [OperationResultResilienceExtensions.GetRetryAfter](../Reference/OperationResultResilienceExtensions/OperationResultResilienceExtensions_GetRetryAfter.md)
+
+## Limiting the wait
+The source of the error chooses the wait, and that can be another service. A hint can ask for any time that a `TimeSpan` holds, more than 29,000 years, and this package doesn’t shorten it, as it cannot know how long your application may wait. Compare the time that is left with a limit of your own before you wait:
+```csharp
+if (result.IsRetryableError() && result.GetRetryAfter() is { } retryAfter)
+{
+    var remaining = retryAfter.GetRemaining(timeProvider);
+
+    if (remaining > maxWait)
+        return result;  // give up: the caller gets the error, with its hint
+
+    await Task.Delay(remaining, timeProvider, cancellationToken);
+}
+```
+
+* **Without a limit**, a mistake of the other service, or a hostile one, keeps your operation waiting as long as it likes. `Task.Delay` also throws an `ArgumentOutOfRangeException` for more than about 49 days.
+* **Give up rather than wait less:** the other service asked not to be called earlier, so a retry before that is likely to fail again. The caller can decide what to do with the hint, e.g., schedule the operation for later.
+* **Which limit** depends on who waits: a few seconds for a request that a user waits for, much more for a background job. Limit the number of retries too, as every response can bring a new hint.
 
 ## RetryAfter
 | Member | What it is | Who uses it |

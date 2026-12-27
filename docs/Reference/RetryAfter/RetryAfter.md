@@ -21,7 +21,12 @@ var error = Error.LimitExceeded(typeUri, "The rate limit was exceeded.")
 
 if (error.TryGet<RetryAfter>(out var retryAfter))
 {
-    await Task.Delay(retryAfter.GetRemaining(timeProvider), timeProvider, cancellationToken);
+    var remaining = retryAfter.GetRemaining(timeProvider);
+
+    if (remaining > maxWait)
+        return error;
+
+    await Task.Delay(remaining, timeProvider, cancellationToken);
 }
 ```
 
