@@ -9,6 +9,7 @@
  */
 
 using Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit.TestingInfrastructure.Helpers;
+using System;
 using System.Collections.Generic;
 using System.Text.Json;
 
@@ -200,6 +201,21 @@ public sealed class RetryableUnitTests
         isRead.ShouldBeTrue();
         item.ShouldNotBeNull();
         item.IsRetryable.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void TryReadValue_ElementOfDisposedDocument_ThrowsObjectDisposedException()
+    {
+        // Arrange (a mistake of the calling code, which a result of false would hide)
+        var document = JsonDocument.Parse("true");
+        var value = document.RootElement;
+        document.Dispose();
+
+        // Act
+        var exception = Record.Exception(() => Retryable.TryReadValue(value, out _));
+
+        // Assert
+        exception.ShouldBeOfType<ObjectDisposedException>();
     }
 
     [Theory]

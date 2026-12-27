@@ -256,9 +256,11 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     ///     A dictionary with text keys of plain values or JSON elements, or a <see cref="System.Text.Json.JsonElement" /> that is an object.
     /// </param>
     /// <param name="item">The item, or <see langword="null" /> if neither value was read.</param>
-    /// <returns>
-    ///     <see langword="true" /> if at least one of the values was read; otherwise, <see langword="false" />. This method never throws.
-    /// </returns>
+    /// <returns><see langword="true" /> if at least one of the values was read; otherwise, <see langword="false" />.</returns>
+    /// <exception cref="ObjectDisposedException">
+    ///     If the <paramref name="value" /> is or holds an element of a <see cref="System.Text.Json.JsonDocument" /> that was disposed. No other
+    ///     value makes this method throw.
+    /// </exception>
     public static bool TryReadValue(object? value, [NotNullWhen(true)] out RetryAfter? item)
     {
         item = RetryAfterFormat.TryReadValue(value, out var delay, out var retryAt)
