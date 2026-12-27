@@ -40,34 +40,46 @@
   <Folder Name="/docs/Reference/">
     <File Path="docs/Reference/ResilienceErrorTitles.md" />
     <File Path="docs/Reference/ResilienceErrorUris.md" />
-    <File Path="docs/Reference/ResilienceMetadataKeys.md" />
     <File Path="docs/Reference/RetryAfterKind.md" />
     <File Path="docs/Reference/namespace.md" />
-  </Folder>
-  <Folder Name="/docs/Reference/ErrorBuilderResilienceExtensions/">
-    <File Path="docs/Reference/ErrorBuilderResilienceExtensions/ErrorBuilderResilienceExtensions.md" />
-    <File Path="docs/Reference/ErrorBuilderResilienceExtensions/ErrorBuilderResilienceExtensions_WithRetryAfter.md" />
-    <File Path="docs/Reference/ErrorBuilderResilienceExtensions/ErrorBuilderResilienceExtensions_WithRetryable.md" />
   </Folder>
   <Folder Name="/docs/Reference/ErrorResilienceExtensions/">
     <File Path="docs/Reference/ErrorResilienceExtensions/ErrorResilienceExtensions.md" />
     <File Path="docs/Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_IsRetryable.md" />
-    <File Path="docs/Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_TryGetRetryAfter.md" />
-    <File Path="docs/Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_WithRetryAfter.md" />
-    <File Path="docs/Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_WithRetryable.md" />
+  </Folder>
+  <Folder Name="/docs/Reference/IRetryability/">
+    <File Path="docs/Reference/IRetryability/IRetryability.md" />
+    <File Path="docs/Reference/IRetryability/IRetryability_IsRetryable.md" />
   </Folder>
   <Folder Name="/docs/Reference/OperationResultResilienceExtensions/">
     <File Path="docs/Reference/OperationResultResilienceExtensions/OperationResultResilienceExtensions.md" />
     <File Path="docs/Reference/OperationResultResilienceExtensions/OperationResultResilienceExtensions_GetRetryAfter.md" />
     <File Path="docs/Reference/OperationResultResilienceExtensions/OperationResultResilienceExtensions_IsRetryableError.md" />
   </Folder>
+  <Folder Name="/docs/Reference/Retryable/">
+    <File Path="docs/Reference/Retryable/Retryable.md" />
+    <File Path="docs/Reference/Retryable/Retryable_constructors.md" />
+    <File Path="docs/Reference/Retryable/Retryable_GetValue.md" />
+    <File Path="docs/Reference/Retryable/Retryable_IsRetryable.md" />
+    <File Path="docs/Reference/Retryable/Retryable_MemberName.md" />
+    <File Path="docs/Reference/Retryable/Retryable_TryRead.md" />
+    <File Path="docs/Reference/Retryable/Retryable_TryReadValue.md" />
+    <File Path="docs/Reference/Retryable/Retryable_Write.md" />
+  </Folder>
   <Folder Name="/docs/Reference/RetryAfter/">
     <File Path="docs/Reference/RetryAfter/RetryAfter.md" />
+    <File Path="docs/Reference/RetryAfter/RetryAfter_constructors.md" />
     <File Path="docs/Reference/RetryAfter/RetryAfter_Delay.md" />
     <File Path="docs/Reference/RetryAfter/RetryAfter_GetRemaining.md" />
     <File Path="docs/Reference/RetryAfter/RetryAfter_GetRemainingSeconds.md" />
+    <File Path="docs/Reference/RetryAfter/RetryAfter_GetValue.md" />
+    <File Path="docs/Reference/RetryAfter/RetryAfter_IsRetryable.md" />
     <File Path="docs/Reference/RetryAfter/RetryAfter_Kind.md" />
+    <File Path="docs/Reference/RetryAfter/RetryAfter_MemberName.md" />
     <File Path="docs/Reference/RetryAfter/RetryAfter_RetryAt.md" />
+    <File Path="docs/Reference/RetryAfter/RetryAfter_TryRead.md" />
+    <File Path="docs/Reference/RetryAfter/RetryAfter_TryReadValue.md" />
+    <File Path="docs/Reference/RetryAfter/RetryAfter_Write.md" />
   </Folder>
   <Folder Name="/root/">
     <File Path=".editorconfig" />
@@ -84,6 +96,7 @@
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/CodeCoverage.config" />
+    <Project Path="tests/Maple.Result.Extensions.Resilience.Abstractions.Tests.Aot/Maple.Result.Extensions.Resilience.Abstractions.Tests.Aot.csproj" />
     <Project Path="tests/Maple.Result.Extensions.Resilience.Abstractions.Tests.Unit/Maple.Result.Extensions.Resilience.Abstractions.Tests.Unit.csproj" />
   </Folder>
 </Solution>
