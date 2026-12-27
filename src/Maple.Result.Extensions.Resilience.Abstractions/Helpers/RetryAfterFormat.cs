@@ -13,6 +13,7 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -219,17 +220,17 @@ internal static class RetryAfterFormat
         }
     }
 
+    // JsonProperty.NameEquals throws for a name with the escape of a lone surrogate (e.g., "\ud800"), and an object can have any number of them.
+    // The names of the format are ASCII, so a name with the escape of any surrogate is another name, and is not compared.
     private static bool HasName(JsonProperty property, string name)
     {
-        try
-        {
-            return property.NameEquals(name);
-        }
-        catch (InvalidOperationException)
-        {
-            // The name has a lone surrogate (e.g., "\ud800").
-            return false;
-        }
+        var rawName = JsonMarshal.GetRawUtf8PropertyName(property);
+
+        var hasSurrogateEscape = rawName.IndexOf("\\ud"u8) >= 0
+            || rawName.IndexOf("\\uD"u8) >= 0;
+
+        return !hasSurrogateEscape
+            && property.NameEquals(name);
     }
 
     /// <summary>
