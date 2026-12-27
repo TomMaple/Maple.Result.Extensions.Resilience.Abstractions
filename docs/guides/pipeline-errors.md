@@ -41,10 +41,10 @@ var timedOut = ErrorBuilder.Timeout(ResilienceErrorUris.Timeout, ResilienceError
     .Build();
 ```
 
-*RFC 9457* (section 3.1.3) expects the same title for every occurrence of a type, so what happened in a single case (which pipeline, how long the timeout was) goes into the detail. A rejection that says how long to wait stores it as the [retry hint](retry-hint.md):
+*RFC 9457* (section 3.1.3) expects the same title for every occurrence of a type, so what happened in a single case (which pipeline, how long the timeout was) goes into the detail. A rejection that says how long to wait adds it as the [retry hint](retry-hint.md):
 ```csharp
 var rateLimited = Error.LimitExceeded(ResilienceErrorUris.RateLimited, ResilienceErrorTitles.RateLimited)
-    .WithRetryAfter(retryAfter, receivedAt: timeProvider.GetUtcNow());
+    .With(new RetryAfter(delay, receivedAt: timeProvider.GetUtcNow()));
 ```
 
 An error of your own application, with a meaning of its own, gets a type and a title of its own: these three are for the rejections of a resilience pipeline.

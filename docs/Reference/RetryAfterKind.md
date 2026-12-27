@@ -19,7 +19,7 @@ Inheritance [Object](https://learn.microsoft.com/dotnet/api/system.object) → [
 | Date  | 1     | The source gave a date, e.g., `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`; [RetryAfter.Delay](RetryAfter/RetryAfter_Delay.md) is `null` and [RetryAfter.RetryAt](RetryAfter/RetryAfter_RetryAt.md) has a value. |
 
 ## Remarks
-The values are not stored: an error stores the keys of [ResilienceMetadataKeys](ResilienceMetadataKeys.md), and the kind is calculated when the hint is read.
+The kind is not written with the hint: it is calculated from its values.
 
 ## See Also
 * [RetryAfter](RetryAfter/RetryAfter.md)

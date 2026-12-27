@@ -17,18 +17,19 @@ and wins over both; a shared rule is changed there, not here.
 1. Source code
 	* A regular expression is a `static readonly Regex` field, not a `[GeneratedRegex]`: the generated code is counted by
 	  the coverage and cannot be covered by the tests.
-	* Invalid input to a writer is rejected before anything is changed. A reader never throws for a stored value, because
-	  the values can come from another service: a value that is not readable counts as absent.
+	* The constructor of an item rejects invalid input. `TryRead` and `TryReadValue` never throw for a value, because it
+	  can come from another service: a value that is not readable counts as absent.
 1. Tests
 	* A `null` row of a `TheoryData` is written `null!`.
 	* The `TimeProvider` of a test that depends on the time is `FixedTimeProvider`, with a fixed “now”.
 
 ## Compatibility
-1. The metadata keys, the types and formats of their values, and the error types and titles are a contract with other
-   packages and with non-.NET clients that read a serialized error ([Metadata format](metadata-format.md)): they never
-   change. A new key or format is an addition, and the readers keep accepting what an earlier version wrote.
+1. The full names of the item types, their member names, the form of their values, and the error types and titles are a
+   contract with other packages and with non-.NET clients that read a serialized error
+   ([Format of the extension items](metadata-format.md)): they never change. A new member of a value is an addition, and
+   the items keep reading what an earlier version wrote.
 1. `dotnet pack` validates the public API against the baseline version (see [Releasing](releasing.md#package-validation)).
 
 ## Documentation
-1. The format of the metadata is in [Metadata format](metadata-format.md).
+1. The written form of the items is in [Format of the extension items](metadata-format.md).
 1. What the package itself leaves out is in the [design decisions](design-decisions.md).

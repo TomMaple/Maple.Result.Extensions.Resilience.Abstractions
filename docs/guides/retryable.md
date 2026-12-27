@@ -5,7 +5,8 @@ How to tell whether an error says that the operation may be retried, and how an 
 ## Contents
 * [Asking the question](#asking-the-question)
 * [The rules](#the-rules)
-* [Setting the flag](#setting-the-flag)
+* [Answering explicitly](#answering-explicitly)
+* [An item of your application](#an-item-of-your-application)
 * [The error, not the operation](#the-error-not-the-operation)
 
 ## Asking the question
@@ -22,38 +23,71 @@ A successful result is not retryable: `IsRetryableError` is `false`.
 See more: [ErrorResilienceExtensions.IsRetryable](../Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_IsRetryable.md), [OperationResultResilienceExtensions.IsRetryableError](../Reference/OperationResultResilienceExtensions/OperationResultResilienceExtensions_IsRetryableError.md)
 
 ## The rules
-The first rule that matches gives the answer:
+The items that answer are those that implement [IRetryability](../Reference/IRetryability/IRetryability.md): [Retryable](../Reference/Retryable/Retryable.md), [RetryAfter](../Reference/RetryAfter/RetryAfter.md) and the ones of your application. The first rule that matches gives the answer, whatever the order in which the items were added:
 
 | # | Rule | Result |
 | --- | --- | --- |
-| 1 | The flag `retryable` is a `bool` | its value: `true` makes any error retryable, `false` forbids a retry, also with a retry hint |
-| 2 | The retry hint is readable (`TryGetRetryAfter`) | `true`, whatever the category (e.g., a `Validation` error of a 413 with `Retry-After`) |
+| 1 | An item says no, e.g., `new Retryable(false)` | `false`, also with a retry hint |
+| 2 | An item says yes: a retry hint, or `new Retryable(true)` | `true`, whatever the category (e.g., a `Validation` error of a 413 with `Retry-After`) |
 | 3 | The category is `Unavailable`, `Timeout` or `LimitExceeded` | `true` |
 | 4 | Otherwise | `false`, also for `Critical` and `NotImplemented` |
 
-* **The flag wins**, because it is the only explicit answer, in both directions, as the `Stripe-Should-Retry` and `x-should-retry` headers of other APIs are. The key is found whatever its case (e.g., `Retryable` taken from a response body), and a value that is not a `bool` (e.g., the text `"true"`) counts as absent.
-* **A readable hint** says how long to wait, so the condition is temporary: *RFC 9110* defines `Retry-After` for any follow-up request (section 10.2.3), and a `Retry-After` on a `413 Content Too Large` says that the condition is temporary (section 15.5.14).
+* **A “no” wins**: whoever adds it knows a reason why a retry does not help, and no other item takes that reason away. The `Stripe-Should-Retry` and `x-should-retry` headers of other APIs forbid a retry in the same way.
+* **A hint** says how long to wait, so the condition is temporary: *RFC 9110* defines `Retry-After` for any follow-up request (section 10.2.3), and a `Retry-After` on a `413 Content Too Large` says that the condition is temporary (section 15.5.14).
 * **The categories** are the temporary ones: a service that is unavailable (`503`, section 15.6.4), an operation that took too long (`408` may be repeated, section 15.5.9), a limit that will reset (`429`, *RFC 6585*).
-* **`Critical` and `NotImplemented` are not retryable by their category**: the server should say whether a condition is temporary or permanent (*RFC 9110*, sections 15.5 and 15.6), and a `500` alone does not. A server that knows that its error is temporary says so with the flag or a hint.
+* **`Critical` and `NotImplemented` are not retryable by their category**: the server should say whether a condition is temporary or permanent (*RFC 9110*, sections 15.5 and 15.6), and a `500` alone does not. A server that knows that its error is temporary says so with an item.
 
-Pass a `TimeProvider` to set the clock of rule 2 for a date without an offset, which is readable only while it is in the future.
+An item that cannot be read (e.g., the text `"retryable": "true"` in a response body) counts as absent.
 
-## Setting the flag
-Set the flag with `WithRetryable` when the category or the hint would give the wrong answer:
+## Answering explicitly
+Add a `Retryable` when the category or the hint would give the wrong answer:
 ```csharp
 // A quota that is used up: retrying this month does not help, whatever the category says
 var quotaUsedUp = Error.LimitExceeded(typeUri, "Monthly quota used up.")
-    .WithRetryable(false);
+    .With(new Retryable(false));
 
 // A service that is being deployed rejects the request as invalid for a few seconds
 var deploying = ErrorBuilder.Validation(typeUri, "The schema is being updated.")
-    .WithRetryable(true)
+    .Set(new Retryable(true))
     .Build();
 ```
 
-The flag is stored as a `bool` under `retryable` ([ResilienceMetadataKeys.Retryable](../Reference/ResilienceMetadataKeys.md)). It replaces an entry whatever the case of its key, and the retry hint stays.
+A second `Retryable` replaces the first, and the retry hint stays. A response carries the answer as the member `retryable`, which is found whatever its case when the response is read.
 
-See more: [ErrorBuilderResilienceExtensions.WithRetryable](../Reference/ErrorBuilderResilienceExtensions/ErrorBuilderResilienceExtensions_WithRetryable.md)
+See more: [Retryable](../Reference/Retryable/Retryable.md)
+
+## An item of your application
+An [extension item](https://github.com/TomMaple/Maple.Result/blob/main/docs/guides/errors.md#defining-an-item) of your application answers too when it implements `IRetryability`:
+```csharp
+// An internal item: the account is suspended, so no retry helps
+public sealed record AccountSuspended(string Reason) : IErrorExtension<AccountSuspended>, IRetryability
+{
+    public bool IsRetryable => false;
+
+    public string Write()
+    {
+        return Reason;
+    }
+
+    public static bool TryRead(string? value, [NotNullWhen(true)] out AccountSuspended? item)
+    {
+        item = value is null
+            ? null
+            : new AccountSuspended(value);
+
+        return item is not null;
+    }
+}
+```
+
+An item that knows how long to wait does not say it through the interface: add a [RetryAfter](retry-hint.md) next to it.
+
+> [!IMPORTANT]
+> In another process, only the items of this package are always found. An item of your application arrives there as the name of its type and its text, and `IsRetryable` does not see it until its type is known. A “no” would be missed, and e.g. an `Unavailable` error would be retried again. Two ways out:
+> * add the answer next to the item, which every reader finds: `error.With(new AccountSuspended("unpaid")).With(new Retryable(false))`, or
+> * register the type in the options of the converter that reads the error. This comes with the versions for 3.0 of [Maple.Result.Serialization.SystemTextJson](https://github.com/TomMaple/Maple.Result.Serialization.SystemTextJson) and [NewtonsoftJson](https://github.com/TomMaple/Maple.Result.Serialization.NewtonsoftJson).
+
+An internal item is not written to a response, so there only the first way works.
 
 ## The error, not the operation
 > [!IMPORTANT]
