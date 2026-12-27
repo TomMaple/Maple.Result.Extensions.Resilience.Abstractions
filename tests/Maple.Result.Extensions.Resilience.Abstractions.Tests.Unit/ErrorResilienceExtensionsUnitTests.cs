@@ -14,7 +14,7 @@ using System;
 
 namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit;
 
-public class ErrorResilienceExtensionsUnitTests
+public sealed class ErrorResilienceExtensionsUnitTests
 {
     #region consts
 

@@ -17,7 +17,7 @@ namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit;
 /// <summary>
 /// The types are part of the wire format: other packages and non-.NET clients recognise an error by them, so a change is a breaking change.
 /// </summary>
-public class ResilienceErrorUrisUnitTests
+public sealed class ResilienceErrorUrisUnitTests
 {
     #region type URIs
 
