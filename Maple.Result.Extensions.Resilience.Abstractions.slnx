@@ -31,6 +31,7 @@
     <File Path="docs/goals.md" />
     <File Path="docs/metadata-format.md" />
     <File Path="docs/releasing.md" />
+    <File Path="docs/security-review.md" />
   </Folder>
   <Folder Name="/docs/guides/">
     <File Path="docs/guides/pipeline-errors.md" />

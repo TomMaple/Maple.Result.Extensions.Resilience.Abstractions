@@ -130,6 +130,7 @@ No. It describes the **error**: whether the condition is temporary. Whether the 
 * [Format of the extension items](docs/metadata-format.md) — the members, the form of their values, and what is read
 * [Goals](docs/goals.md) — what this package aims for
 * [Design decisions](docs/design-decisions.md) — what the package leaves out on purpose, and why
+* [Security review](docs/security-review.md) — the package against the CWE Top 25, the OWASP Top 10 and other lists of weaknesses
 
 ### Reference
 * [Maple.Results.Extensions.Resilience.Abstractions](docs/Reference/namespace.md) — the items `RetryAfter` and `Retryable`, the extension methods and the error types
