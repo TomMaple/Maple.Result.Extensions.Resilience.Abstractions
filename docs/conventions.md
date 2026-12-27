@@ -12,6 +12,8 @@ and wins over both; a shared rule is changed there, not here.
 1. `build` also fails when the library references a package other than `Maple.Result`, directly or transitively
    (`ALLOWED_PACKAGES` in `ci.yml`): the package must not bring *Polly* or `Microsoft.Extensions.*` to the packages that
    reference it.
+1. `build` also publishes the Native AOT test application (`tests/Maple.Result.Extensions.Resilience.Abstractions.Tests.Aot`)
+   and runs it: a trim or AOT warning, or a scenario that fails, fails the job.
 
 ## C#
 1. Source code
@@ -20,6 +22,10 @@ and wins over both; a shared rule is changed there, not here.
 	* The constructor of an item rejects invalid input. `TryRead` and `TryReadValue` never throw for a value, because it
 	  can come from another service: a value that is not readable counts as absent.
 1. Tests
+	* One unit test project, `tests/Maple.Result.Extensions.Resilience.Abstractions.Tests.Unit`, and the Native AOT test
+	  application, `tests/Maple.Result.Extensions.Resilience.Abstractions.Tests.Aot`: a console application without a test
+	  framework that runs the public API as a published Native AOT binary (CI runs it; `dotnet run` runs it without AOT).
+	  A new public member that reads or writes a value gets a scenario there.
 	* A `null` row of a `TheoryData` is written `null!`.
 	* The `TimeProvider` of a test that depends on the time is `FixedTimeProvider`, with a fixed “now”.
 
@@ -33,3 +39,7 @@ and wins over both; a shared rule is changed there, not here.
 ## Documentation
 1. The written form of the items is in [Format of the extension items](metadata-format.md).
 1. What the package itself leaves out is in the [design decisions](design-decisions.md).
+
+## Not used, and why
+1. A lock file for the Native AOT test application, for the same reason as for the library (see the shared conventions):
+   `PublishAot` adds packages in the version of the installed runtime.
