@@ -138,11 +138,6 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
             : RetryAfterKind.Date;
 
     /// <summary>
-    ///     The name that the item suggests for its value: <c>retryAfter</c>.
-    /// </summary>
-    public static string MemberName => "retryAfter";
-
-    /// <summary>
     ///     When the wait ends, in UTC; <see langword="null" /> for a delay whose start is not known.
     /// </summary>
     /// <remarks>
@@ -189,6 +184,8 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
         return WholeSeconds.RoundUp(remaining);
     }
 
+    #region serialization
+
     /// <summary>
     ///     Returns the hint as plain values.
     /// </summary>
@@ -203,6 +200,11 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     /// <inheritdoc />
     object IPublicErrorExtension.GetValue()
         => GetValue();
+
+    /// <summary>
+    ///     The name that the item suggests for its value: <c>retryAfter</c>.
+    /// </summary>
+    public static string MemberName => "retryAfter";
 
     /// <summary>
     ///     Reads an item from the text that <see cref="Write" /> returned, all or nothing: a value that is there and not valid makes the text
@@ -277,4 +279,6 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     /// <returns>The text, which <see cref="TryRead" /> reads back.</returns>
     public string Write()
         => RetryAfterFormat.Write(Delay, RetryAt);
+
+    #endregion
 }

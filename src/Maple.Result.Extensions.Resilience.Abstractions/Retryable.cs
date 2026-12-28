@@ -46,10 +46,7 @@ public sealed record Retryable(bool IsRetryable) : IPublicErrorExtension<Retryab
     /// </summary>
     public bool IsRetryable { get; } = IsRetryable;
 
-    /// <summary>
-    ///     The name that the item suggests for its value: <c>retryable</c>.
-    /// </summary>
-    public static string MemberName => "retryable";
+    #region serialization
 
     /// <summary>
     ///     Returns the answer as a plain value.
@@ -61,6 +58,11 @@ public sealed record Retryable(bool IsRetryable) : IPublicErrorExtension<Retryab
     /// <inheritdoc />
     object IPublicErrorExtension.GetValue()
         => GetValue();
+
+    /// <summary>
+    ///     The name that the item suggests for its value: <c>retryable</c>.
+    /// </summary>
+    public static string MemberName => "retryable";
 
     /// <summary>
     ///     Reads an item from the text that <see cref="Write" /> returned.
@@ -115,4 +117,6 @@ public sealed record Retryable(bool IsRetryable) : IPublicErrorExtension<Retryab
         => IsRetryable
             ? TrueText
             : FalseText;
+
+    #endregion
 }
