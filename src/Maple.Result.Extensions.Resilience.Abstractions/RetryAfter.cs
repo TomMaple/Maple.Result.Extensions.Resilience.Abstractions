@@ -197,7 +197,7 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     /// </returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public IReadOnlyDictionary<string, object?> GetValue()
-        => RetryAfterFormat.ToMembers(Delay, RetryAt);
+        => RetryAfterSerializer.ToMembers(Delay, RetryAt);
 
     /// <inheritdoc />
     object IPublicErrorExtension.GetValue()
@@ -222,7 +222,7 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static bool TryRead(string? value, [NotNullWhen(true)] out RetryAfter? item)
     {
-        item = RetryAfterFormat.TryRead(value, out var delay, out var retryAt)
+        item = RetryAfterSerializer.TryRead(value, out var delay, out var retryAt)
             ? new RetryAfter(retryAt, delay)
             : null;
 
@@ -269,7 +269,7 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static bool TryReadValue(object? value, [NotNullWhen(true)] out RetryAfter? item)
     {
-        item = RetryAfterFormat.TryReadValue(value, out var delay, out var retryAt)
+        item = RetryAfterSerializer.TryReadValue(value, out var delay, out var retryAt)
             ? new RetryAfter(retryAt, delay)
             : null;
 
@@ -283,7 +283,7 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     /// <returns>The text, which <see cref="TryRead" /> reads back.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public string Write()
-        => RetryAfterFormat.Write(Delay, RetryAt);
+        => RetryAfterSerializer.Write(Delay, RetryAt);
 
     #endregion
 }
