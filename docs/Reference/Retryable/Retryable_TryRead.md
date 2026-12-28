@@ -2,11 +2,12 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.Resilience.Abstractions](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.Resilience.Abstractions.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.4/src/Maple.Result.Extensions.Resilience.Abstractions/Retryable.cs#L71" target="_blank">Retryable.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/src/Maple.Result.Extensions.Resilience.Abstractions/Retryable.cs#L76" target="_blank">Retryable.cs</a>
 
 Reads an item from the text that [Write()](Retryable_Write.md) returned.
 
 ```csharp
+[EditorBrowsable(EditorBrowsableState.Never)]
 public static bool TryRead(string? value, out Retryable? item);
 ```
 
