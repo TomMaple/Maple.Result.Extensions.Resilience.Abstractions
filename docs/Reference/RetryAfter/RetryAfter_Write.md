@@ -2,11 +2,12 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.Resilience.Abstractions](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.Resilience.Abstractions.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.4/src/Maple.Result.Extensions.Resilience.Abstractions/RetryAfter.cs#L278" target="_blank">RetryAfter.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/src/Maple.Result.Extensions.Resilience.Abstractions/RetryAfter.cs#L285" target="_blank">RetryAfter.cs</a>
 
 Writes the item as a text: the JSON of the value that [GetValue()](RetryAfter_GetValue.md) returns.
 
 ```csharp
+[EditorBrowsable(EditorBrowsableState.Never)]
 public string Write();
 ```
 

@@ -2,11 +2,12 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.Resilience.Abstractions](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.Resilience.Abstractions.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.4/src/Maple.Result.Extensions.Resilience.Abstractions/RetryAfter.cs#L264" target="_blank">RetryAfter.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/src/Maple.Result.Extensions.Resilience.Abstractions/RetryAfter.cs#L270" target="_blank">RetryAfter.cs</a>
 
 Reads an item from the value that [GetValue()](RetryAfter_GetValue.md) returned, e.g., the member `retryAfter` of a response.
 
 ```csharp
+[EditorBrowsable(EditorBrowsableState.Never)]
 public static bool TryReadValue(object? value, out RetryAfter? item);
 ```
 
