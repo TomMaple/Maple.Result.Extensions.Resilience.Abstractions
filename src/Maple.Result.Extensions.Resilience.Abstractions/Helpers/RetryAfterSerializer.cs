@@ -22,10 +22,10 @@ using System.Text.RegularExpressions;
 namespace Maple.Results.Extensions.Resilience.Abstractions.Helpers;
 
 /// <summary>
-///     The written form of a <see cref="RetryAfter" />: an object with the delay (<c>seconds</c>) and the time when the wait ends (<c>at</c>),
+///     Writes and reads a <see cref="RetryAfter" /> as an object with the delay (<c>seconds</c>) and the time when the wait ends (<c>at</c>),
 ///     each only when the hint has it. No value makes a reader throw: it can come from another service.
 /// </summary>
-internal static class RetryAfterFormat
+internal static class RetryAfterSerializer
 {
     #region consts
 
