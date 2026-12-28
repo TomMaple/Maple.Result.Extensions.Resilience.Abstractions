@@ -11,6 +11,7 @@
 using Maple.Results.Extensions.Resilience.Abstractions.Helpers;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Maple.Results.Extensions.Resilience.Abstractions;
@@ -194,6 +195,7 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     ///     <c>at</c>, <see cref="RetryAt" /> as an <i>RFC 3339</i> text in UTC (e.g., <c>2026-10-21T07:28:00+00:00</c>), each only when it has
     ///     a value.
     /// </returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public IReadOnlyDictionary<string, object?> GetValue()
         => RetryAfterFormat.ToMembers(Delay, RetryAt);
 
@@ -217,6 +219,7 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     /// <param name="value">The written text: a JSON object.</param>
     /// <param name="item">The item, or <see langword="null" /> if the <paramref name="value" /> cannot be read.</param>
     /// <returns><see langword="true" /> if the item was read; otherwise, <see langword="false" />. This method never throws.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static bool TryRead(string? value, [NotNullWhen(true)] out RetryAfter? item)
     {
         item = RetryAfterFormat.TryRead(value, out var delay, out var retryAt)
@@ -263,6 +266,7 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     ///     If the <paramref name="value" /> is or holds an element of a <see cref="System.Text.Json.JsonDocument" /> that was disposed. No other
     ///     value makes this method throw.
     /// </exception>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static bool TryReadValue(object? value, [NotNullWhen(true)] out RetryAfter? item)
     {
         item = RetryAfterFormat.TryReadValue(value, out var delay, out var retryAt)
@@ -277,6 +281,7 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     ///     <c>{"seconds":120,"at":"2026-10-21T07:28:00+00:00"}</c>.
     /// </summary>
     /// <returns>The text, which <see cref="TryRead" /> reads back.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public string Write()
         => RetryAfterFormat.Write(Delay, RetryAt);
 

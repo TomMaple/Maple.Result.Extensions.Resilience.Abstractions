@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
@@ -52,6 +53,7 @@ public sealed record Retryable(bool IsRetryable) : IPublicErrorExtension<Retryab
     ///     Returns the answer as a plain value.
     /// </summary>
     /// <returns><see cref="IsRetryable" />.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public bool GetValue()
         => IsRetryable;
 
@@ -70,6 +72,7 @@ public sealed record Retryable(bool IsRetryable) : IPublicErrorExtension<Retryab
     /// <param name="value">The written text: the JSON <c>true</c> or <c>false</c>, in lower case; white space around it is ignored.</param>
     /// <param name="item">The item, or <see langword="null" /> if the <paramref name="value" /> is any other text.</param>
     /// <returns><see langword="true" /> if the item was read; otherwise, <see langword="false" />. This method never throws.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static bool TryRead(string? value, [NotNullWhen(true)] out Retryable? item)
     {
         // The white space of JSON (RFC 8259, section 2).
@@ -96,6 +99,7 @@ public sealed record Retryable(bool IsRetryable) : IPublicErrorExtension<Retryab
     /// <exception cref="System.ObjectDisposedException">
     ///     If the <paramref name="value" /> is an element of a <see cref="JsonDocument" /> that was disposed. No other value makes this method throw.
     /// </exception>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static bool TryReadValue(object? value, [NotNullWhen(true)] out Retryable? item)
     {
         item = value switch
@@ -113,6 +117,7 @@ public sealed record Retryable(bool IsRetryable) : IPublicErrorExtension<Retryab
     ///     Writes the item as a text: the JSON <c>true</c> or <c>false</c>.
     /// </summary>
     /// <returns>The text, which <see cref="TryRead" /> reads back.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public string Write()
         => IsRetryable
             ? TrueText
