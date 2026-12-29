@@ -11,6 +11,7 @@
 using Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit.TestingInfrastructure.Helpers;
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Text.Json;
 
 namespace Maple.Results.Extensions.Resilience.Abstractions.Tests.Unit.RetryAfterTests;
@@ -229,6 +230,13 @@ public sealed class RetryAfterReadingUnitTests
         decimal.MaxValue,
         double.MaxValue,
         float.MaxValue,
+        // Numeric types that are not read, whatever their value.
+        (Half)120,
+        (Int128)120,
+        (UInt128)120,
+        new BigInteger(120),
+        (nint)120,
+        (nuint)120,
         "120",
         null!, // TheoryData does not take a null row without the operator
         true,
@@ -415,7 +423,9 @@ public sealed class RetryAfterReadingUnitTests
         "2026-10-21T07:28:00Z",
         true,
         new List<object?> { 120 },
-        new Dictionary<string, object?>()
+        new Dictionary<string, object?>(),
+        new Dictionary<string, int> { ["seconds"] = 120 },
+        new Dictionary<string, JsonElement> { ["seconds"] = JsonHelper.ToElement("120") }
     };
 
     [Theory]

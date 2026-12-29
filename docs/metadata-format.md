@@ -114,7 +114,7 @@ The formats are the same in both places. They differ in what happens to a value 
 * A member of the object with another name is ignored, whatever it holds.
 * A number alone (`"retryAfter": 120`) is not read, as its unit is not known.
 * A text that is not valid Unicode (e.g., the escape of a lone surrogate, `\ud800`) is a value that is not valid.
-* When a reader hands over .NET values instead of JSON, any numeric type is read. From a `double` or a `float`, the delay may differ from the value by a part of a millisecond, which does not matter for a delay.
+* When a reader hands over .NET values instead of JSON, `seconds` is read from a `decimal`, a `double`, a `float` and the integer types from `sbyte` to `ulong`, and from no other numeric type (e.g., `Half`, `Int128`, `BigInteger` or `nint`). From a `double` or a `float`, the delay may differ from the value by a part of a millisecond, which does not matter for a delay.
 
 No value makes the reading throw, because it can come from another service.
 
