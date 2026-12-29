@@ -20,4 +20,3 @@ It does not get shorter while time passes: use [GetRemaining(TimeProvider)](Retr
 
 ## See Also
 * [RetryAfter](RetryAfter.md)
-* [Kind](RetryAfter_Kind.md)

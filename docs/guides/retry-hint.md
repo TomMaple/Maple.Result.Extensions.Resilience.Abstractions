@@ -93,7 +93,6 @@ if (result.IsRetryableError() && result.GetRetryAfter() is { } retryAfter)
 | `GetRemainingSeconds()` | The same in whole seconds, rounded up | a package that writes a `Retry-After` header |
 | `RetryAt` | When the wait ends (UTC); `null` for a delay whose start is not known | code that must not read the system clock, e.g., an orchestrator (a durable timer) |
 | `Delay` | The delay as the source gave it; `null` for a date | logging, diagnostics |
-| `Kind` | `Delay` or `Date`: which form the source gave | anything that has to tell them apart |
 
 A package that writes an HTTP response puts the hint back into the header:
 ```csharp

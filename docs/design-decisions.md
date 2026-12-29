@@ -81,13 +81,13 @@ Two forms are left out on purpose:
 
 ## `RetryAfter`
 ### A sealed record class, not a struct
-No hint is `null`, never an empty instance: an instance always holds a hint, `Delay` or `RetryAt` or both. A struct always has a `default` value that nobody created, and `RetryAfterKind` would need a third member for it. .NET’s own type for the header, `RetryConditionHeaderValue`, is a class with a `Delta` and a `Date` too.
+No hint is `null`, never an empty instance: an instance always holds a hint, `Delay` or `RetryAt` or both. A struct always has a `default` value that nobody created, which would be a hint without a value. .NET’s own type for the header, `RetryConditionHeaderValue`, is a class with a `Delta` and a `Date` too.
 
 ### No constructor for both values as they are
 The public constructors take what a caller knows: a delay, a date, or a delay and when it was received. There is none that takes a delay and the end of the wait: it would have the same parameter types as the one with `receivedAt`, and a call that mixes them up would compile and give a wrong wait.
 
-### `Kind` is calculated
-`Kind` is `Delay` when `Delay` has a value, otherwise `Date`. It is calculated from the values and not written, so it cannot disagree with them.
+### No member for the form of the hint
+Whether the source gave a delay or a date is not a member of its own (e.g., an enum): `Delay` has a value for a delay, and is `null` for a date, so `retryAfter.Delay is { } delay` gives the answer and the value. A second member would only repeat it. When a hint is read from a response and its `seconds` are not valid, only the date is kept, and nothing says that there was a delay too.
 
 ### `RetryAt` is always UTC
 `RetryAt` has the offset `+00:00`, whatever offset the hint was created or read with. It is ready as the time of a durable timer, and two hints compare as instants: `07:28:00Z` equals `09:28:00+02:00`. Equal hints also have equal texts, which is how the core compares the items of two errors.

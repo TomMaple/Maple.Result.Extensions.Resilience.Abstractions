@@ -45,7 +45,6 @@ Which member to use:
 | [GetRemainingSeconds(TimeProvider)](RetryAfter_GetRemainingSeconds.md) | The same in whole seconds, rounded up | a package that writes a `Retry-After` header |
 | [RetryAt](RetryAfter_RetryAt.md) | When the wait ends (UTC); `null` for a delay whose start is not known | code that must not read the system clock, e.g., an orchestrator (a durable timer) |
 | [Delay](RetryAfter_Delay.md) | The delay as the source gave it; `null` for a date | logging, diagnostics |
-| [Kind](RetryAfter_Kind.md) | `Delay` or `Date`: which form the source gave | anything that has to tell them apart |
 
 Two instances are equal when their `Delay` and `RetryAt` are equal (`RetryAt` as an instant). `ToString()` is the one that the compiler generates for a record: it writes the properties in the current culture, for logs and the debugger, not for parsing.
 
@@ -61,7 +60,6 @@ Two instances are equal when their `Delay` and `RetryAt` are equal (`RetryAt` as
 | ---- | ----------- |
 | [Delay](RetryAfter_Delay.md) | The delay as the source gave it (e.g., `Retry-After: 120`), zero or more; `null` if the source gave a date. |
 | [IsRetryable](RetryAfter_IsRetryable.md) | Always `true`: a hint says how long to wait, so the operation may be retried. |
-| [Kind](RetryAfter_Kind.md) | The form in which the source gave the hint. |
 | [MemberName](RetryAfter_MemberName.md) | The name that the item suggests for its value: `retryAfter`. |
 | [RetryAt](RetryAfter_RetryAt.md) | When the wait ends, in UTC; `null` for a delay whose start is not known. |
 
@@ -76,6 +74,5 @@ Two instances are equal when their `Delay` and `RetryAt` are equal (`RetryAt` as
 | [Write()](RetryAfter_Write.md) | Writes the item as a text. |
 
 ## See Also
-* [RetryAfterKind](../RetryAfterKind.md)
 * [Retryable](../Retryable/Retryable.md)
 * [Retry hint](../../guides/retry-hint.md)
