@@ -236,9 +236,10 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     ///     <list type="bullet">
     ///         <item>
     ///             <description>
-    ///                 <c>seconds</c>: a number, with or without a fraction, that is not negative and fits a <see cref="TimeSpan" />. From
-    ///                 a <see cref="double" /> or a <see cref="float" />, the delay may differ by a part of a millisecond; any other number is
-    ///                 read to the tick.
+    ///                 <c>seconds</c>: a number, with or without a fraction, that is not negative and fits a <see cref="TimeSpan" />. A JSON
+    ///                 number, a <see cref="decimal" /> and the integer types from <see cref="sbyte" /> to <see cref="ulong" /> are read to the
+    ///                 tick; from a <see cref="double" /> or a <see cref="float" />, the delay may differ by a part of a millisecond. No other
+    ///                 numeric type is read (e.g., <see cref="Half" /> or <see cref="Int128" />).
     ///             </description>
     ///         </item>
     ///         <item>
@@ -254,7 +255,9 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     ///     </para>
     /// </remarks>
     /// <param name="value">
-    ///     A dictionary with text keys of plain values or JSON elements, or a <see cref="System.Text.Json.JsonElement" /> that is an object.
+    ///     An <c>IReadOnlyDictionary&lt;string, object?&gt;</c>, whose values are plain values or JSON elements, or
+    ///     a <see cref="System.Text.Json.JsonElement" /> that is an object. A dictionary with values of another type (e.g.,
+    ///     <c>Dictionary&lt;string, JsonElement&gt;</c>) is not read.
     /// </param>
     /// <param name="item">The item, or <see langword="null" /> if neither value was read.</param>
     /// <returns><see langword="true" /> if at least one of the values was read; otherwise, <see langword="false" />.</returns>
