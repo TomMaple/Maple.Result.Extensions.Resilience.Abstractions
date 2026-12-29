@@ -352,6 +352,47 @@ public sealed class RetryAfterUnitTests
         sut.GetRemainingSeconds(Clock).ShouldBe(1L);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3_600)]
+    public void GetRemaining_DelayReceivedAfterNow_ReturnsDelay(int secondsFromNow)
+    {
+        // Arrange (a delay of 120 s, received by a clock that is ahead of this one)
+        var sut = new RetryAfter(TimeSpan.FromSeconds(120), Now.AddSeconds(secondsFromNow));
+
+        // Act
+        var remaining = sut.GetRemaining(Clock);
+
+        // Assert
+        remaining.ShouldBe(TimeSpan.FromSeconds(120));
+    }
+
+    [Fact]
+    public void GetRemaining_DelayReceivedNow_ReturnsDelay()
+    {
+        // Arrange
+        var sut = new RetryAfter(TimeSpan.FromSeconds(120), Now);
+
+        // Act
+        var remaining = sut.GetRemaining(Clock);
+
+        // Assert
+        remaining.ShouldBe(TimeSpan.FromSeconds(120));
+    }
+
+    [Fact]
+    public void GetRemaining_ZeroDelayReceivedAfterNow_ReturnsZero()
+    {
+        // Arrange
+        var sut = new RetryAfter(TimeSpan.Zero, Now.AddHours(1));
+
+        // Act
+        var remaining = sut.GetRemaining(Clock);
+
+        // Assert
+        remaining.ShouldBe(TimeSpan.Zero);
+    }
+
     [Fact]
     public void GetRemaining_NoTimeProvider_UsesSystemClock()
     {
@@ -399,6 +440,19 @@ public sealed class RetryAfterUnitTests
 
         // Assert
         seconds.ShouldBe(10L);
+    }
+
+    [Fact]
+    public void GetRemainingSeconds_DelayReceivedAfterNow_ReturnsDelayRoundedUp()
+    {
+        // Arrange (a delay of 1.5 s, received by a clock that is one hour ahead of this one)
+        var sut = new RetryAfter(TimeSpan.FromMilliseconds(1_500), Now.AddHours(1));
+
+        // Act
+        var seconds = sut.GetRemainingSeconds(Clock);
+
+        // Assert
+        seconds.ShouldBe(2L);
     }
 
     [Fact]
