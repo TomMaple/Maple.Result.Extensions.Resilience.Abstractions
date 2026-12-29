@@ -42,6 +42,16 @@ public sealed class RetryableUnitTests
     #region contract
 
     [Fact]
+    public void Deconstruct_Always_IsNotGenerated()
+    {
+        // Act (a positional record would have the method as a part of its public API)
+        var method = typeof(Retryable).GetMethod("Deconstruct");
+
+        // Assert
+        method.ShouldBeNull();
+    }
+
+    [Fact]
     public void MemberName_Always_IsRetryable()
     {
         // Act
