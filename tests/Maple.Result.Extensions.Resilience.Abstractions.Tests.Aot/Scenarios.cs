@@ -102,7 +102,6 @@ internal static class Scenarios
         var hint = new RetryAfter(RetryAt.ToOffset(TimeSpan.FromHours(2)));
 
         // Assert
-        Expect.Equal(RetryAfterKind.Date, hint.Kind);
         Expect.Equal(null, hint.Delay);
         Expect.Equal(RetryAt, hint.RetryAt);
         Expect.Equal(TimeSpan.Zero, hint.RetryAt!.Value.Offset);
@@ -116,7 +115,7 @@ internal static class Scenarios
         var hint = new RetryAfter(TimeSpan.FromSeconds(30));
 
         // Assert
-        Expect.Equal(RetryAfterKind.Delay, hint.Kind);
+        Expect.Equal(TimeSpan.FromSeconds(30), hint.Delay);
         Expect.Equal(null, hint.RetryAt);
         Expect.Equal(TimeSpan.FromSeconds(30), hint.GetRemaining());
         Expect.Equal(30, hint.GetRemainingSeconds());
@@ -140,7 +139,6 @@ internal static class Scenarios
         var hint = new RetryAfter(TimeSpan.FromSeconds(120), ReceivedAt);
 
         // Assert
-        Expect.Equal(RetryAfterKind.Delay, hint.Kind);
         Expect.Equal(TimeSpan.FromSeconds(120), hint.Delay);
         Expect.Equal(RetryAt, hint.RetryAt);
         Expect.Equal(TimeSpan.FromSeconds(30), hint.GetRemaining(timeProvider));
