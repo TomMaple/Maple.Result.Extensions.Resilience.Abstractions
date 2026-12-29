@@ -20,7 +20,6 @@ internal static class JsonHelper
     public static JsonElement ToElement(string json)
     {
         using var document = JsonDocument.Parse(json);
-
         return document.RootElement.Clone();
     }
 }

@@ -22,7 +22,6 @@ internal sealed record NotRetryableFake : IErrorExtension<NotRetryableFake>, IRe
     public static bool TryRead(string? value, [NotNullWhen(true)] out NotRetryableFake? item)
     {
         item = new NotRetryableFake();
-
         return true;
     }
 
