@@ -153,9 +153,13 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     ///     The clock that gives “now” (<see cref="TimeProvider.GetUtcNow" />); <see langword="null" /> means <see cref="TimeProvider.System" />.
     /// </param>
     /// <returns>
-    ///     With a <see cref="RetryAt" />: the time from now until then, and <see cref="TimeSpan.Zero" /> once it has passed.
-    ///     Without one: <see cref="Delay" />, whatever the clock says.
+    ///     With a <see cref="RetryAt" />: the time from now until then, at most the <see cref="Delay" /> if there is one, and
+    ///     <see cref="TimeSpan.Zero" /> once it has passed. Without one: <see cref="Delay" />, whatever the clock says.
     /// </returns>
+    /// <remarks>
+    ///     <see cref="RetryAt" /> can come from the clock of another machine. When that clock is ahead, the wait is never longer than the delay
+    ///     that the source gave. When it is behind, the wait ends too early, as this cannot be told from time that has passed.
+    /// </remarks>
     public TimeSpan GetRemaining(TimeProvider? timeProvider = null)
     {
         if (RetryAt is not { } retryAt)
@@ -164,9 +168,13 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
         var clock = timeProvider ?? TimeProvider.System;
         var remaining = retryAt - clock.GetUtcNow();
 
-        return remaining > TimeSpan.Zero
-            ? remaining
-            : TimeSpan.Zero;
+        if (remaining <= TimeSpan.Zero)
+            return TimeSpan.Zero;
+
+        // More than the whole delay cannot be left: the clock that received the delay is ahead of this one.
+        return remaining > Delay
+            ? Delay.Value
+            : remaining;
     }
 
     /// <summary>
