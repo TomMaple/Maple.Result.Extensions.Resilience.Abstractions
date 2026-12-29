@@ -28,12 +28,7 @@ namespace Maple.Results.Extensions.Resilience.Abstractions;
 ///         <c>"retryable": false</c>.
 ///     </para>
 /// </remarks>
-/// <param name="IsRetryable">
-///     <see langword="true" /> makes the error retryable (e.g., a <see cref="ErrorCategory.Validation" /> error of a service that is being
-///     deployed), unless another item says no; <see langword="false" /> forbids a retry, also for an <see cref="ErrorCategory.Unavailable" />
-///     error and with a retry hint (e.g., a monthly quota that is used up).
-/// </param>
-public sealed record Retryable(bool IsRetryable) : IPublicErrorExtension<Retryable>, IRetryability
+public sealed record Retryable : IPublicErrorExtension<Retryable>, IRetryability
 {
     #region consts
 
@@ -42,10 +37,27 @@ public sealed record Retryable(bool IsRetryable) : IPublicErrorExtension<Retryab
 
     #endregion
 
+    #region constructors
+
+    /// <summary>
+    ///     Creates the answer.
+    /// </summary>
+    /// <param name="isRetryable">
+    ///     <see langword="true" /> makes the error retryable (e.g., a <see cref="ErrorCategory.Validation" /> error of a service that is being
+    ///     deployed), unless another item says no; <see langword="false" /> forbids a retry, also for an <see cref="ErrorCategory.Unavailable" />
+    ///     error and with a retry hint (e.g., a monthly quota that is used up).
+    /// </param>
+    public Retryable(bool isRetryable)
+    {
+        IsRetryable = isRetryable;
+    }
+
+    #endregion
+
     /// <summary>
     ///     Whether the operation may be retried.
     /// </summary>
-    public bool IsRetryable { get; } = IsRetryable;
+    public bool IsRetryable { get; }
 
     #region serialization
 
