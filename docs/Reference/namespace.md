@@ -24,11 +24,6 @@ using Maple.Results.Extensions.Resilience.Abstractions;
 | ---- | ----------- |
 | [IRetryability](IRetryability/IRetryability.md) | An extension item of an [Error](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error.md) that says whether the operation that failed may be retried. |
 
-## Enums
-| Name | Description |
-| ---- | ----------- |
-| [RetryAfterKind](RetryAfterKind.md) | The form in which the source gave a retry hint. |
-
 ## See Also
 * [Format of the extension items](../metadata-format.md)
 * [Retry hint](../guides/retry-hint.md)

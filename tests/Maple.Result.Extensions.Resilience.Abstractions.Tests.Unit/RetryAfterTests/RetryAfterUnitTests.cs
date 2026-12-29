@@ -224,49 +224,6 @@ public sealed class RetryAfterUnitTests
 
     #endregion
 
-    #region Kind
-
-    [Fact]
-    public void Kind_DelayOnly_IsDelay()
-    {
-        // Arrange
-        var sut = new RetryAfter(TimeSpan.FromSeconds(120));
-
-        // Act
-        var kind = sut.Kind;
-
-        // Assert
-        kind.ShouldBe(RetryAfterKind.Delay);
-    }
-
-    [Fact]
-    public void Kind_RetryAtOnly_IsDate()
-    {
-        // Arrange
-        var sut = new RetryAfter(Now.AddMinutes(28));
-
-        // Act
-        var kind = sut.Kind;
-
-        // Assert
-        kind.ShouldBe(RetryAfterKind.Date);
-    }
-
-    [Fact]
-    public void Kind_DelayAndRetryAt_IsDelay()
-    {
-        // Arrange
-        var sut = new RetryAfter(TimeSpan.FromSeconds(120), Now);
-
-        // Act
-        var kind = sut.Kind;
-
-        // Assert
-        kind.ShouldBe(RetryAfterKind.Delay);
-    }
-
-    #endregion
-
     #region GetRemaining
 
     [Fact]

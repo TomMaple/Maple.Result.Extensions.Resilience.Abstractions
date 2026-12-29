@@ -97,7 +97,6 @@ public sealed class OperationResultResilienceExtensionsUnitTests
 
         // Assert
         retryAfter.ShouldNotBeNull();
-        retryAfter.Kind.ShouldBe(RetryAfterKind.Delay);
         retryAfter.Delay.ShouldBe(TimeSpan.FromSeconds(120));
         retryAfter.RetryAt.ShouldBeNull();
     }
@@ -116,7 +115,7 @@ public sealed class OperationResultResilienceExtensionsUnitTests
 
         // Assert
         retryAfter.ShouldNotBeNull();
-        retryAfter.Kind.ShouldBe(RetryAfterKind.Date);
+        retryAfter.Delay.ShouldBeNull();
         retryAfter.RetryAt.ShouldBe(new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Zero));
         retryAfter.GetRemaining(Clock).ShouldBe(TimeSpan.FromMinutes(28));
     }

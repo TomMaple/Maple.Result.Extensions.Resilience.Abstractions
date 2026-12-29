@@ -127,18 +127,6 @@ public sealed record RetryAfter : IPublicErrorExtension<RetryAfter>, IRetryabili
     public bool IsRetryable => true;
 
     /// <summary>
-    ///     The form in which the source gave the hint: <see cref="RetryAfterKind.Delay" /> when <see cref="Delay" /> has a value, otherwise
-    ///     <see cref="RetryAfterKind.Date" />.
-    /// </summary>
-    /// <remarks>
-    ///     It is calculated from <see cref="Delay" />, so it cannot disagree with the values.
-    /// </remarks>
-    public RetryAfterKind Kind
-        => Delay.HasValue
-            ? RetryAfterKind.Delay
-            : RetryAfterKind.Date;
-
-    /// <summary>
     ///     When the wait ends, in UTC; <see langword="null" /> for a delay whose start is not known.
     /// </summary>
     /// <remarks>

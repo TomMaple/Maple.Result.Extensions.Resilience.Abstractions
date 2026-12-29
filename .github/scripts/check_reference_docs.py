@@ -65,7 +65,7 @@ ALIASES = {
 # The value types that the public API uses: a `?` on them is a Nullable<T>, on any other type it is an annotation.
 VALUE_TYPES = {
     "Boolean", "Byte", "SByte", "Char", "Decimal", "Double", "Single", "Int32", "UInt32", "IntPtr", "UIntPtr",
-    "Int64", "UInt64", "Int16", "UInt16", "ErrorUri", "ErrorCategory", "TimeSpan", "DateTimeOffset", "RetryAfterKind",
+    "Int64", "UInt64", "Int16", "UInt16", "ErrorUri", "ErrorCategory", "TimeSpan", "DateTimeOffset",
 }
 # The line that opens an extension block, e.g. `extension(Error error)`; its body starts at the next `{`.
 EXTENSION_BLOCK = re.compile(r"^\s*extension\s*\((.+)\)\s*\{?\s*$")
