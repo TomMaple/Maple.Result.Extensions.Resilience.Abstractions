@@ -27,8 +27,6 @@ This is an extension item (see [IErrorExtension](https://github.com/TomMaple/Map
 
 It is a public item ([IPublicErrorExtension](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/IPublicErrorExtension/IPublicErrorExtension.md)): a response can carry it in its body, as the member `"retryable": true` or `"retryable": false`. No standard HTTP header says it; `Retry-After` carries only a [RetryAfter](../RetryAfter/RetryAfter.md). See [Format of the extension items](../../metadata-format.md#in-an-http-response).
 
-It is not a positional record and has no `Deconstruct` method; use a property pattern instead, e.g., `item is Retryable { IsRetryable: false }`.
-
 ## Constructors
 | Name | Description |
 | ---- | ----------- |
