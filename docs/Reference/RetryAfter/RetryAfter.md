@@ -41,7 +41,7 @@ Which member to use:
 
 | Member | What it is | Who uses it |
 | --- | --- | --- |
-| [GetRemaining(TimeProvider)](RetryAfter_GetRemaining.md) | The time that is left: until `RetryAt`, and zero once it has passed; without a `RetryAt`, the `Delay` | a retry pipeline |
+| [GetRemaining(TimeProvider)](RetryAfter_GetRemaining.md) | The time that is left: until `RetryAt`, at most the `Delay` if there is one, and zero once it has passed; without a `RetryAt`, the `Delay` | a retry pipeline |
 | [GetRemainingSeconds(TimeProvider)](RetryAfter_GetRemainingSeconds.md) | The same in whole seconds, rounded up | a package that writes a `Retry-After` header |
 | [RetryAt](RetryAfter_RetryAt.md) | When the wait ends (UTC); `null` for a delay whose start is not known | code that must not read the system clock, e.g., an orchestrator (a durable timer) |
 | [Delay](RetryAfter_Delay.md) | The delay as the source gave it; `null` for a date | logging, diagnostics |

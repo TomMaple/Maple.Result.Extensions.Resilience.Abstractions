@@ -66,7 +66,7 @@ An object with one of these members, or both:
 | `seconds` | number, may have a fraction | The delay as the source gave it, from `0` to `922337203685.4775807` (`TimeSpan.MaxValue` in seconds) | `new RetryAfter(delay)`, `new RetryAfter(delay, receivedAt)` |
 | `at` | string | When the wait ends: a UTC date and time, `yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz` | `new RetryAfter(retryAt)`, `new RetryAfter(delay, receivedAt)` |
 
-A member without a value is left out; it is never written as `null`. When both are there, `at` says when the wait ends, and `seconds` says what the source gave.
+A member without a value is left out; it is never written as `null`. When both are there, `at` says when the wait ends, and `seconds` says what the source gave. The time that is left is never more than `seconds`, so a client whose clock is behind the one that wrote `at` waits the `seconds`, not longer.
 
 ### `seconds`
 * The seconds have their fraction, to the tick of a `TimeSpan` (100 ns), as given: 1.5 seconds are written as `1.5`, and whole seconds as a whole number, e.g., `120`. A client reads the value as a number, not as an integer.
