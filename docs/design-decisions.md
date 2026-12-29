@@ -53,6 +53,9 @@ When `receivedAt` plus the delay is beyond `DateTimeOffset.MaxValue`, the hint h
 ### A hint is passed on as received now
 A service that passes the hint of another service on creates one with the time that is left: `new RetryAfter(retryAfter.GetRemaining(timeProvider), receivedAt: timeProvider.GetUtcNow())`. The same instance can be added to the new error, but it is the wrong value for a delay without a date (e.g., from an error that the other service reuses): it has no moment, and the next reader would wait the full delay again, while the service knows when it received it (see [A delay that was received keeps its moment](#a-delay-that-was-received-keeps-its-moment)). See [Passing a hint on](guides/retry-hint.md#passing-a-hint-on).
 
+### The time that is left is never more than the delay
+`RetryAt` may come from the clock of another machine, e.g., in the body of a response. If that clock is one hour ahead, the time until `RetryAt` is one hour more than the source asked for, so `GetRemaining` returns at most the `Delay`. A clock that is behind ends the wait too early, and nothing in the hint tells it from time that has passed, so it is not corrected. Neither is `RetryAt`: it is kept as given, and a hint with a date only has no delay to compare it with. See [When the clocks differ](guides/retry-hint.md#when-the-clocks-differ).
+
 ## Reading the items
 ### The text of a process is read strictly, a response with tolerance
 The formats are the same in both, but the source is not. The text of an item comes from this package in another .NET process: a part that is not valid means that the text is damaged, so `TryRead` reads all or nothing, and the core keeps the text as it was. The member of a response can come from any service: `TryReadValue` keeps the valid part, as half a hint is better than none for a caller that has to wait. The core makes the same difference for its error details. See [Reading the values](metadata-format.md#reading-the-values).

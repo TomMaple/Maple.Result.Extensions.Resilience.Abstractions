@@ -10,6 +10,7 @@ How to add to an `Error` how long to wait before the operation is retried, and h
 * [RetryAfter](#retryafter)
 * [What is read from a response](#what-is-read-from-a-response)
 * [Passing a hint on](#passing-a-hint-on)
+* [When the clocks differ](#when-the-clocks-differ)
 * [Clocks and tests](#clocks-and-tests)
 
 ## Adding the hint
@@ -63,7 +64,7 @@ if (error.TryGet<RetryAfter>(out var retryAfter))
 RetryAfter? hint = result.GetRetryAfter();  // null for a success, or without a readable hint
 ```
 
-It is found in the same way in an error that another .NET process sent, and in one that was read from a response. When the hint has both a `Delay` and a `RetryAt`, the date says when the wait ends.
+It is found in the same way in an error that another .NET process sent, and in one that was read from a response. When the hint has both a `Delay` and a `RetryAt`, the date says when the wait ends, and the wait is never longer than the delay (see [When the clocks differ](#when-the-clocks-differ)).
 
 See more: [OperationResultResilienceExtensions.GetRetryAfter](../Reference/OperationResultResilienceExtensions/OperationResultResilienceExtensions_GetRetryAfter.md)
 
@@ -88,7 +89,7 @@ if (result.IsRetryableError() && result.GetRetryAfter() is { } retryAfter)
 ## RetryAfter
 | Member | What it is | Who uses it |
 | --- | --- | --- |
-| `GetRemaining()` | The time that is left: until `RetryAt`, and zero once it has passed; without a `RetryAt`, the `Delay` | a retry pipeline |
+| `GetRemaining()` | The time that is left: until `RetryAt`, at most the `Delay` if there is one, and zero once it has passed; without a `RetryAt`, the `Delay` | a retry pipeline |
 | `GetRemainingSeconds()` | The same in whole seconds, rounded up | a package that writes a `Retry-After` header |
 | `RetryAt` | When the wait ends (UTC); `null` for a delay whose start is not known | code that must not read the system clock, e.g., an orchestrator (a durable timer) |
 | `Delay` | The delay as the source gave it; `null` for a date | logging, diagnostics |
@@ -127,12 +128,25 @@ if (upstreamError.TryGet<RetryAfter>(out var retryAfter))
 
 This works for every form of the hint:
 * **A delay without a date** (e.g., from an error that the other service reuses) gets its moment: the service received it now, so the wait ends at now plus the delay, and a reader after it does not wait the full delay again.
-* **A date**, with or without a delay, keeps its end of the wait.
+* **A date**, with or without a delay, keeps its end of the wait. Only an end that is further away than the delay is moved: it becomes now plus the delay.
 * **A date that has passed** gives zero: the wait is over.
 
 It never throws: the time that is left is zero or more, and for an end beyond `DateTimeOffset.MaxValue` the hint has the delay only. The caller then gets, as `Delay`, the time that was left when the hint was passed on, not the delay as the other service gave it.
 
 The same instance can be added too (`builder.Set(retryAfter)`), and it is right for a hint with a `RetryAt`. Without one, the next reader waits the full delay again.
+
+## When the clocks differ
+A hint that another machine wrote (e.g., the member `retryAfter` of a response body) has a `RetryAt` by the clock of that machine, and `GetRemaining` compares it with the clock of yours. For a delay of 120 seconds that is read at once:
+
+| The other clock | `GetRemaining()` |
+| --- | --- |
+| is one hour ahead | 120 seconds: never more than the `Delay` |
+| is one hour behind | zero: this cannot be told from a wait that is over |
+
+* **A date without a `Delay`** has no such limit, as the source gave no delay to compare it with.
+* **`RetryAt` itself is not corrected**: code that uses it as the time of a timer waits until that time by its own clock.
+
+So keep the clocks synchronized where the wait matters, and [limit the wait](#limiting-the-wait) and the number of retries.
 
 ## Clocks and tests
 `GetRemaining` and `GetRemainingSeconds` read the system clock. Pass a `TimeProvider` to set “now”, e.g., a fake clock in a test (`FakeTimeProvider` of `Microsoft.Extensions.TimeProvider.Testing`), or the clock of the retry pipeline:
