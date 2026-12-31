@@ -13,7 +13,7 @@ Initializes a new instance of the [RetryAfter](RetryAfter.md) record.
 | [RetryAfter(TimeSpan, DateTimeOffset)](#retryaftertimespan-datetimeoffset) | Creates a hint with a delay that was received, and the time when the wait ends. |
 
 ## RetryAfter(TimeSpan)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.4/src/Maple.Result.Extensions.Resilience.Abstractions/RetryAfter.cs#L56" target="_blank">RetryAfter.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.5/src/Maple.Result.Extensions.Resilience.Abstractions/RetryAfter.cs#L57" target="_blank">RetryAfter.cs</a>
 
 Creates a hint with a delay whose start is not known.
 
@@ -39,7 +39,7 @@ private static readonly Error Busy = Error.Unavailable(typeUri, "The service is 
 ```
 
 ## RetryAfter(DateTimeOffset)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.4/src/Maple.Result.Extensions.Resilience.Abstractions/RetryAfter.cs#L67" target="_blank">RetryAfter.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.5/src/Maple.Result.Extensions.Resilience.Abstractions/RetryAfter.cs#L68" target="_blank">RetryAfter.cs</a>
 
 Creates a hint with the earliest time to retry the operation.
 
@@ -58,7 +58,7 @@ var hint = new RetryAfter(new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Ze
 ```
 
 ## RetryAfter(TimeSpan, DateTimeOffset)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.4/src/Maple.Result.Extensions.Resilience.Abstractions/RetryAfter.cs#L91" target="_blank">RetryAfter.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/v3.0.0-rc.5/src/Maple.Result.Extensions.Resilience.Abstractions/RetryAfter.cs#L92" target="_blank">RetryAfter.cs</a>
 
 Creates a hint with a delay that was received, and the time when the wait ends: `receivedAt` plus the delay.
 
